@@ -238,6 +238,78 @@
   .louvain-toggle-wrapper.active .cluster-toggle-label { color: #4338ca; }
   .louvain-toggle-wrapper .cluster-toggle-switch input:checked + .cluster-toggle-track { background: #4338ca; }
 
+  /* Louvain resolution slider */
+  .louvain-res-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 13px;
+    transition: opacity 0.18s;
+  }
+  .louvain-res-wrapper.res-disabled { opacity: 0.4; pointer-events: none; }
+  .louvain-res-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .louvain-res-value {
+    font-size: 11px;
+    font-weight: 600;
+    color: #4338ca;
+    font-variant-numeric: tabular-nums;
+    min-width: 30px;
+    text-align: right;
+  }
+  #louvain-res {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 92px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  #louvain-res::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #4338ca;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  #louvain-res::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: #4338ca;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+
+  .capture-btn {
+    padding: 5px 12px;
+    border: 1.5px solid #0f766e;
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--surface);
+    color: #0f766e;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .capture-btn:hover { background: #0f766e; color: #fff; }
+
   /* Info icon + hover definition */
   .info-icon {
     width: 15px;
@@ -925,10 +997,224 @@
   .report-gap-medium { background: #fee2e2; color: #991b1b; }
   .report-gap-high { background: #dcfce7; color: #166534; }
 
+  /* ── Dataset hover popup ─────────────────────────────────────────────── */
+  .dataset-popup {
+    position: fixed;
+    z-index: 1500;
+    width: 320px;
+    background: var(--surface);
+    border: 1.5px solid var(--dataset-fill);
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.32);
+    padding: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.14s;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .dataset-popup.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+  .dataset-popup-header {
+    background: var(--dataset-fill);
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .dataset-popup-body { padding: 4px 0; }
+  .dataset-popup-row {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 8px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dataset-popup-row:last-child { border-bottom: none; }
+  .dataset-popup-key {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding-top: 1px;
+  }
+  .dataset-popup-val {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+  .dataset-popup-val a {
+    color: var(--dataset-fill);
+    text-decoration: none;
+    font-weight: 600;
+    border-bottom: 1px solid transparent;
+  }
+  .dataset-popup-val a:hover { border-bottom-color: var(--dataset-fill); }
+  .dataset-popup-val a + a { margin-left: 8px; }
+  .dataset-popup-hint {
+    font-size: 9px;
+    color: var(--text-muted);
+    padding: 5px 12px 7px;
+    font-style: italic;
+  }
+
+  /* ── Archetype block in side panel ───────────────────────────────────── */
+  .archetype-box {
+    background: var(--canvas-bg);
+    border-radius: 8px;
+    padding: 12px 13px;
+    margin-bottom: 6px;
+    line-height: 1.7;
+    font-size: 12.5px;
+    color: #d8d6cf;
+  }
+  .arch-fixed { color: #d8d6cf; font-weight: 600; }
+  .arch-slot {
+    color: #e0b341;
+    font-style: italic;
+    cursor: text;
+    border-bottom: 1px dotted rgba(224,179,65,0.55);
+    padding: 0 1px;
+    transition: background 0.12s;
+  }
+  .arch-slot.empty { color: #8d8a82; border-bottom-color: rgba(141,138,130,0.5); }
+  .arch-slot:hover { background: rgba(224,179,65,0.12); }
+  .arch-slot:focus {
+    outline: none;
+    background: rgba(224,179,65,0.16);
+    color: #f0c95a;
+    border-radius: 3px;
+  }
+  .archetype-hint {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .archetype-status {
+    font-size: 10px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .archetype-status.complete { color: #16a34a; }
+  .archetype-status.partial { color: #b45309; }
+
+  /* ── Capture modal ───────────────────────────────────────────────────── */
+  .capture-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .capture-modal.cap-hidden { display: none; }
+  .capture-modal-inner {
+    background: var(--surface);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .capture-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .capture-modal-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .capture-modal-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+  .capture-modal-body { overflow-y: auto; padding: 16px 22px; }
+  .capture-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .capture-action-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--dataset-fill);
+    background: var(--surface);
+    color: var(--dataset-fill);
+    transition: all 0.14s;
+  }
+  .capture-action-btn:hover { background: var(--dataset-fill); color: #fff; }
+  .capture-action-btn.teal { border-color: #0f766e; color: #0f766e; }
+  .capture-action-btn.teal:hover { background: #0f766e; color: #fff; }
+  .capture-action-btn.slate { border-color: #475569; color: #475569; }
+  .capture-action-btn.slate:hover { background: #475569; color: #fff; }
+  .capture-preview {
+    background: var(--canvas-bg);
+    color: #cdd3da;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: 'DM Mono', ui-monospace, monospace;
+    font-size: 10.5px;
+    line-height: 1.5;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .capture-summary {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .capture-stat {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 9px 14px;
+    text-align: center;
+    flex: 1;
+    min-width: 90px;
+  }
+  .capture-stat-num { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+  .capture-stat-label { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .capture-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: #0f766e;
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 2200;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+  }
+  .capture-toast.show { transform: translateX(-50%) translateY(0); }
+
   @media print {
     .report-modal-header { display: none; }
     .report-modal-inner { box-shadow: none; max-height: none; }
     .report-modal { padding: 0; background: white; }
+    /* Capture print mode: show only the capture preview */
+    body.printing-capture > *:not(.capture-modal) { display: none !important; }
+    body.printing-capture .capture-modal { position: static; background: #fff; padding: 0; display: block; }
+    body.printing-capture .capture-modal-inner { box-shadow: none; max-height: none; max-width: 100%; }
+    body.printing-capture .capture-modal-header,
+    body.printing-capture .capture-actions { display: none !important; }
+    body.printing-capture .capture-preview {
+      background: #fff; color: #000; border: 1px solid #ccc; max-height: none;
+    }
   }
 </style>
 </head>
@@ -966,7 +1252,7 @@
   </div>
   <div class="cluster-toggle-wrapper louvain-toggle-wrapper">
     <span class="cluster-toggle-label">Louvain</span>
-    <span class="info-icon">i<span class="info-tip"><span class="info-tip-term">Louvain community detection.</span> An algorithm that finds communities — densely connected groups — in a network by iteratively reassigning nodes to maximize modularity. Toggle on to recolor every node by its detected community: a data-driven view of which datasets, use cases, users, and beneficiaries naturally cluster together, independent of the editorial Operational Clusters.</span></span>
+    <span class="info-icon">i<span class="info-tip"><span class="info-tip-term">Louvain community detection.</span> An algorithm that finds communities — densely connected groups — in a network by iteratively reassigning nodes to maximize modularity. Toggle on to recolor every node by its detected community: a data-driven view of which datasets, use cases, users, and beneficiaries naturally cluster together, independent of the editorial Operational Clusters. The <span class="info-tip-term">resolution slider</span> tunes granularity — lower values merge nodes into a few broad communities, higher values split them into many tight ones.</span></span>
     <label class="cluster-toggle-switch">
       <input type="checkbox" id="louvain-toggle">
       <span class="cluster-toggle-track">
@@ -974,10 +1260,16 @@
       </span>
     </label>
   </div>
+  <div class="louvain-res-wrapper res-disabled">
+    <span class="louvain-res-label">Resolution</span>
+    <input type="range" id="louvain-res" min="0.4" max="2.5" step="0.05" value="1.0">
+    <span class="louvain-res-value" id="louvain-res-value">1.00</span>
+  </div>
   <div class="controls">
     <input type="text" class="search-box" placeholder="Search nodes…" id="search-input">
     <button class="reset-btn" id="reset-btn">Reset view</button>
     <button class="report-btn" id="report-btn">📄 Reports</button>
+    <button class="capture-btn" id="capture-btn">⇩ Capture</button>
   </div>
 </header>
 
@@ -1022,6 +1314,37 @@
     <div class="report-modal-body" id="report-modal-body"></div>
   </div>
 </div>
+
+<!-- Dataset hover popup -->
+<div id="dataset-popup" class="dataset-popup">
+  <div class="dataset-popup-header" id="dataset-popup-header"></div>
+  <div class="dataset-popup-body" id="dataset-popup-body"></div>
+  <div class="dataset-popup-hint">Hover in to click links · dataset nodes only</div>
+</div>
+
+<!-- Capture modal -->
+<div id="capture-modal" class="capture-modal cap-hidden">
+  <div class="capture-modal-inner">
+    <div class="capture-modal-header">
+      <div>
+        <div class="capture-modal-title">Capture · Use Case Archetypes</div>
+        <div class="capture-modal-sub">Exports the archetype sentences for every use case. Dataset enrichment edits are not included in this version's export.</div>
+      </div>
+      <button class="report-close-btn" id="capture-close-btn">✕</button>
+    </div>
+    <div class="capture-modal-body">
+      <div class="capture-summary" id="capture-summary"></div>
+      <div class="capture-actions">
+        <button class="capture-action-btn teal" id="capture-download">⇩ Download JSON</button>
+        <button class="capture-action-btn" id="capture-copy">⌘C Copy to clipboard</button>
+        <button class="capture-action-btn slate" id="capture-print">⎙ Print</button>
+      </div>
+      <div class="capture-preview" id="capture-preview"></div>
+    </div>
+  </div>
+</div>
+<div id="capture-toast" class="capture-toast"></div>
+
 <script>
 const RAW = [
   {
@@ -1553,6 +1876,91 @@ const RAW = [
   }
 ];
 
+// ── Dataset enrichment table ─────────────────────────────────────────────────
+// Keyed by the dataset name used in RAW. Powers the dataset hover popup and is
+// editable in-tool (Edit enrichment). Compiled May 2026 from public sources;
+// see the dataset enrichment workbook for full provenance and confidence notes.
+const DATASET_META = {
+  "Atlas 14": {
+    urls: [["NOAA PFDS", "https://hdsc.nws.noaa.gov/pfds/"]],
+    stewardCountry: "NOAA NWS, Office of Water Prediction / HDSC — USA",
+    description: "Precipitation-frequency estimates for the US and territories, the de facto engineering design standard for drainage and flood infrastructure.",
+    funding: "NOAA NWS appropriations; successor Atlas 15 funded by the Bipartisan Infrastructure Law (amount not itemized)."
+  },
+  "IRI": {
+    urls: [["IRI", "https://iri.columbia.edu/"]],
+    stewardCountry: "International Research Institute for Climate and Society, Columbia Climate School — USA (univ.)",
+    description: "Multi-model seasonal climate forecasts and the IRI Data Library, used for anticipatory action, food security, and public health.",
+    funding: "NOAA Climate Program Office cooperative agreement (~$48M for 2005–2010 block); plus USAID, World Bank, IDB."
+  },
+  "IRI Subseasonal": {
+    urls: [["IRI Climate", "https://iri.columbia.edu/our-expertise/climate/"]],
+    stewardCountry: "International Research Institute for Climate and Society, Columbia Climate School — USA (univ.)",
+    description: "Routine global subseasonal (2–6 week) precipitation and temperature forecasts built with multi-model methods.",
+    funding: "Same NOAA CPO cooperative agreement as IRI; not separately budgeted."
+  },
+  "ERA Reanalysis": {
+    urls: [["ECMWF ERA5", "https://www.ecmwf.int/en/forecasts/dataset/ecmwf-reanalysis-v5"]],
+    stewardCountry: "ECMWF, via the Copernicus Climate Change Service — EU / ECMWF member states",
+    description: "ECMWF's fifth-generation global atmospheric reanalysis, 1940–present, the most widely used reanalysis worldwide.",
+    funding: "Fully EU-funded under the Copernicus programme; ERA5 production cost not separately itemized."
+  },
+  "LOCA 2": {
+    urls: [["LOCA", "https://loca.ucsd.edu/"]],
+    stewardCountry: "Scripps Institution of Oceanography, UC San Diego — USA",
+    description: "Statistically downscaled CMIP6 climate projections used in the Fifth National and Fifth California Climate Assessments.",
+    funding: "Multi-sponsor: California Energy Commission, USACE, Bureau of Reclamation, USGS Climate Adaptation Science Centers, NOAA RISA, NASA."
+  },
+  "MERRA Reanalysis": {
+    urls: [["NASA GMAO MERRA-2", "https://gmao.gsfc.nasa.gov/gmao-products/merra-2/"]],
+    stewardCountry: "NASA Global Modeling and Assimilation Office, Goddard Space Flight Center — USA",
+    description: "NASA's MERRA-2 global atmospheric reanalysis, 1980–present, the first long-term reanalysis to assimilate aerosols.",
+    funding: "NASA Science Mission Directorate, Earth Science Research; not separately itemized."
+  },
+  "IBTrACS": {
+    urls: [["NOAA NCEI IBTrACS", "https://www.ncei.noaa.gov/products/international-best-track-archive"]],
+    stewardCountry: "NOAA NCEI with WMO centres; supported via CISESS — USA / international",
+    description: "The WMO-endorsed official archive merging global tropical cyclone best-track data into one unified record, 1840s–present.",
+    funding: "NOAA NCEI base funding plus the CISESS cooperative institute agreement (NC State); not separately itemized."
+  },
+  "IOOS Data Portals": {
+    urls: [["U.S. IOOS", "https://ioos.noaa.gov/"]],
+    stewardCountry: "NOAA NOS IOOS Program Office + 11 Regional Associations — USA",
+    description: "The U.S. IOOS regional portals integrating coastal, ocean, and Great Lakes observations from buoys, gliders, and sensors.",
+    funding: "NOAA appropriations; FY2024 enacted $42.5M, FY2026 House bill $56M. The clearest budget line of the 13."
+  },
+  "NOAA Snow Cover Extent": {
+    urls: [["NCEI NH SCE CDR", "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00756"]],
+    stewardCountry: "NOAA NCEI CDR Program; produced by Rutgers Global Snow Lab — USA",
+    description: "NOAA Climate Data Record of Northern Hemisphere snow cover extent, Oct 1966–present, one of the longest satellite-era records.",
+    funding: "NOAA Climate Data Record Program competitive grant to Rutgers; per-CDR amount not public."
+  },
+  "Storm Events Database": {
+    urls: [["NCEI Storm Events", "https://www.ncei.noaa.gov/stormevents/"]],
+    stewardCountry: "NOAA NCEI; source data entered by NOAA NWS forecast offices — USA",
+    description: "County and zone-level records of storms and significant weather, January 1950–present, used for hazard and infrastructure planning.",
+    funding: "Operational function of NOAA NWS and NCEI rather than grant-funded; cost not itemized."
+  },
+  "NOAA Climate Data Records": {
+    urls: [["NCEI CDRs", "https://www.ncei.noaa.gov/products/climate-data-records"]],
+    stewardCountry: "NOAA NCEI Climate Data Record Program — USA",
+    description: "Umbrella program producing robust, vetted long-term satellite-based climate records across atmosphere, ocean, and land.",
+    funding: "NOAA NESDIS / NCEI appropriations; developmental CDRs via a peer-reviewed competitive grants program."
+  },
+  "U.S. Climate Normals": {
+    urls: [["NCEI U.S. Climate Normals", "https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals"]],
+    stewardCountry: "NOAA NCEI — USA",
+    description: "30-year averages (currently 1991–2020) of temperature, precipitation, and 500+ derived statistics for thousands of US stations.",
+    funding: "NOAA NCEI base appropriations; a congressionally mandated function under the Organic Act of 1890, not grant-funded."
+  },
+  "World Ocean Database": {
+    urls: [["NCEI WOD", "https://www.ncei.noaa.gov/products/world-ocean-database"]],
+    stewardCountry: "NOAA NCEI Ocean Climate Laboratory; an IODE project — USA / international",
+    description: "The world's largest publicly available, uniformly formatted, quality-controlled ocean profile database, 1772–present.",
+    funding: "NOAA NCEI in partnership with NOAA OAR Global Ocean Monitoring and Observing (GOMO); not separately itemized."
+  }
+};
+
 const NODE_CONFIG = {
   dataset:     { color: '#2a7fff', light: '#ddeeff', textColor: '#fff', label: 'Data',               r: 36 },
   usecase:     { color: '#e0960a', light: '#fdf3dc', textColor: '#fff', label: 'Use Case',           r: 30 },
@@ -1750,6 +2158,15 @@ function renderGraph(perspective, clusterOverlay = false) {
     .on('click', (event, d) => {
       event.stopPropagation();
       selectNode(d);
+    })
+    .on('mouseover', (event, d) => {
+      if (d.type === 'dataset') showDatasetPopup(event, d);
+    })
+    .on('mousemove', (event, d) => {
+      if (d.type === 'dataset') moveDatasetPopup(event);
+    })
+    .on('mouseout', (event, d) => {
+      if (d.type === 'dataset') scheduleDatasetPopupHide();
     });
 
   nodeSel.append('circle')
@@ -2006,6 +2423,7 @@ function showPanel(d) {
   // Type-specific details
   if (d.type === 'dataset') {
     const rows = RAW.filter(r => 'ds:' + r.dataset === d.id);
+    addDatasetEnrichmentSection(body, d.label);
     if (rows.length) {
       const ucList = rows.map(r => ({ id: 'uc:' + r.id, label: r.useCase.split(';')[0].trim() }));
       addChipSection(body, `Use Cases (${ucList.length})`, ucList, 'usecase');
@@ -2013,6 +2431,7 @@ function showPanel(d) {
   } else if (d.type === 'usecase') {
     const row = RAW.find(r => 'uc:' + r.id === d.id);
     if (row) {
+      addArchetypeSection(body, row);
       addSection(body, 'Data', row.dataset);
       addSection(body, 'Full description', row.useCase);
       addSection(body, 'Mechanism', row.mechanism);
@@ -2733,6 +3152,7 @@ document.getElementById('report-print-btn').addEventListener('click', () => wind
 let physicsOn = true;
 let louvainOn = false;
 let louvainCommunities = null;
+let louvainResolution = 1.0;
 
 // Palette for detected communities — chosen to read clearly on the dark canvas
 const COMMUNITY_PALETTE = [
@@ -2764,7 +3184,9 @@ function setPhysics(on) {
 }
 
 // ── Louvain community detection (multi-level modularity optimization) ─────────
-function louvain(nodes, links) {
+function louvain(nodes, links, resolution = 1.0) {
+  // resolution (gamma): <1 merges into fewer/broader communities,
+  // >1 splits into more/tighter ones. Scales the null-model term.
   let adj = new Map();
   nodes.forEach(n => adj.set(n.id, new Map()));
   let m = 0;
@@ -2779,6 +3201,7 @@ function louvain(nodes, links) {
   });
   if (m === 0) { const r = {}; nodes.forEach((n, i) => r[n.id] = i); return r; }
   const twoM = 2 * m;
+  const gamma = resolution;
 
   let members = new Map();
   adj.forEach((_, id) => members.set(id, [id]));
@@ -2812,10 +3235,10 @@ function louvain(nodes, links) {
         }
         sumTot.set(curC, sumTot.get(curC) - ki);
         let bestC = curC;
-        let bestGain = (wToComm.get(curC) || 0) - sumTot.get(curC) * ki / twoM;
+        let bestGain = (wToComm.get(curC) || 0) - gamma * sumTot.get(curC) * ki / twoM;
         for (const [c, wc] of wToComm) {
           if (c === curC) continue;
-          const gain = wc - (sumTot.get(c) || 0) * ki / twoM;
+          const gain = wc - gamma * (sumTot.get(c) || 0) * ki / twoM;
           if (gain > bestGain + 1e-12) { bestGain = gain; bestC = c; }
         }
         sumTot.set(bestC, (sumTot.get(bestC) || 0) + ki);
@@ -2880,8 +3303,12 @@ function louvainColor(d) {
   return COMMUNITY_PALETTE[c % COMMUNITY_PALETTE.length];
 }
 
+function computeLouvain() {
+  louvainCommunities = louvain(allNodes, allLinks, louvainResolution);
+}
+
 function applyLouvain() {
-  if (!louvainCommunities) louvainCommunities = louvain(allNodes, allLinks);
+  if (!louvainCommunities) computeLouvain();
   nodeSel.select('.node-circle')
     .attr('fill', louvainColor)
     .attr('stroke', d => d.isPivot ? '#ffffff' : 'rgba(255,255,255,0.28)');
@@ -2899,6 +3326,12 @@ function clearLouvain() {
   buildLegend(currentPerspective, clusterOverlayOn);
 }
 
+// Slider is only meaningful while Louvain is on; dim it otherwise
+function syncLouvainSliderState() {
+  const wrap = document.querySelector('.louvain-res-wrapper');
+  if (wrap) wrap.classList.toggle('res-disabled', !louvainOn);
+}
+
 // ── Toggle wiring ─────────────────────────────────────────────────────────────
 document.getElementById('physics-toggle').addEventListener('change', function() {
   setPhysics(this.checked);
@@ -2907,8 +3340,353 @@ document.getElementById('physics-toggle').addEventListener('change', function() 
 document.getElementById('louvain-toggle').addEventListener('change', function() {
   louvainOn = this.checked;
   document.querySelector('.louvain-toggle-wrapper').classList.toggle('active', louvainOn);
-  if (louvainOn) applyLouvain();
+  syncLouvainSliderState();
+  if (louvainOn) { computeLouvain(); applyLouvain(); }
   else clearLouvain();
+});
+
+(function wireLouvainSlider() {
+  const slider = document.getElementById('louvain-res');
+  const label = document.getElementById('louvain-res-value');
+  if (!slider) return;
+  const render = () => {
+    louvainResolution = parseFloat(slider.value);
+    if (label) label.textContent = louvainResolution.toFixed(2);
+    if (louvainOn) { computeLouvain(); applyLouvain(); }
+  };
+  // Live recolor while dragging; communities recompute on each step
+  slider.addEventListener('input', render);
+  syncLouvainSliderState();
+})();
+
+// ═══ DATASET HOVER POPUP ══════════════════════════════════════════════════════
+let datasetPopupTimer = null;
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showDatasetPopup(event, d) {
+  clearTimeout(datasetPopupTimer);
+  const popup = document.getElementById('dataset-popup');
+  const meta = DATASET_META[d.label];
+  document.getElementById('dataset-popup-header').textContent = d.label;
+  const body = document.getElementById('dataset-popup-body');
+
+  if (!meta) {
+    body.innerHTML = `<div class="dataset-popup-row"><div class="dataset-popup-val" style="grid-column:1/-1">No enrichment record yet for this dataset. Open it in the side panel to add one.</div></div>`;
+  } else {
+    const urlHtml = (meta.urls || []).map(u =>
+      `<a href="${escapeHtml(u[1])}" target="_blank" rel="noopener">${escapeHtml(u[0])}</a>`
+    ).join('') || '<span style="color:var(--text-muted)">—</span>';
+    const fundingAmt = meta.fundingAmount ? ` <strong>(${escapeHtml(meta.fundingAmount)})</strong>` : '';
+    body.innerHTML = `
+      <div class="dataset-popup-row">
+        <div class="dataset-popup-key">URL</div>
+        <div class="dataset-popup-val">${urlHtml}</div>
+      </div>
+      <div class="dataset-popup-row">
+        <div class="dataset-popup-key">Steward</div>
+        <div class="dataset-popup-val">${escapeHtml(meta.stewardCountry)}</div>
+      </div>
+      <div class="dataset-popup-row">
+        <div class="dataset-popup-key">Description</div>
+        <div class="dataset-popup-val">${escapeHtml(meta.description)}</div>
+      </div>
+      <div class="dataset-popup-row">
+        <div class="dataset-popup-key">Funding</div>
+        <div class="dataset-popup-val">${escapeHtml(meta.funding)}${fundingAmt}</div>
+      </div>`;
+  }
+  popup.classList.add('visible');
+  moveDatasetPopup(event);
+}
+
+function moveDatasetPopup(event) {
+  const popup = document.getElementById('dataset-popup');
+  if (!popup.classList.contains('visible')) return;
+  const pad = 16;
+  const w = popup.offsetWidth || 320;
+  const h = popup.offsetHeight || 200;
+  let x = event.clientX + pad;
+  let y = event.clientY + pad;
+  if (x + w + pad > window.innerWidth) x = event.clientX - w - pad;
+  if (y + h + pad > window.innerHeight) y = window.innerHeight - h - pad;
+  if (y < pad) y = pad;
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+}
+
+function scheduleDatasetPopupHide() {
+  // Delay so the cursor can travel into the popup to click links
+  clearTimeout(datasetPopupTimer);
+  datasetPopupTimer = setTimeout(hideDatasetPopup, 320);
+}
+function hideDatasetPopup() {
+  document.getElementById('dataset-popup').classList.remove('visible');
+}
+(function wireDatasetPopupHover() {
+  const popup = document.getElementById('dataset-popup');
+  popup.addEventListener('mouseenter', () => clearTimeout(datasetPopupTimer));
+  popup.addEventListener('mouseleave', scheduleDatasetPopupHide);
+})();
+
+// ═══ DATASET ENRICHMENT EDITOR (side panel) ═══════════════════════════════════
+// Editable in-tool. NOT included in this version's export — flagged in the UI.
+function addDatasetEnrichmentSection(container, datasetName) {
+  const meta = DATASET_META[datasetName];
+  const sec = document.createElement('div');
+  sec.className = 'panel-section';
+
+  if (!meta) {
+    sec.innerHTML = `<div class="panel-section-label">Dataset enrichment</div>
+      <div class="panel-section-text" style="font-style:italic;color:var(--text-muted)">No enrichment record. This dataset isn't in the enrichment table yet.</div>`;
+    container.appendChild(sec);
+    return;
+  }
+
+  const urlsStr = (meta.urls || []).map(u => `${u[0]} | ${u[1]}`).join('\n');
+  sec.innerHTML = `
+    <div class="panel-section-label">Dataset enrichment · editable</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <label style="font-size:10px;color:var(--text-muted);font-weight:600;">URLS (one per line, "label | https://...")
+        <textarea data-ef="urls" rows="2" style="width:100%;margin-top:3px;font-family:'DM Mono',monospace;font-size:10px;padding:5px;border:1px solid var(--border);border-radius:5px;resize:vertical;">${escapeHtml(urlsStr)}</textarea>
+      </label>
+      <label style="font-size:10px;color:var(--text-muted);font-weight:600;">STEWARD + COUNTRY
+        <textarea data-ef="stewardCountry" rows="2" style="width:100%;margin-top:3px;font-size:11px;padding:5px;border:1px solid var(--border);border-radius:5px;resize:vertical;">${escapeHtml(meta.stewardCountry)}</textarea>
+      </label>
+      <label style="font-size:10px;color:var(--text-muted);font-weight:600;">DESCRIPTION (one sentence)
+        <textarea data-ef="description" rows="3" style="width:100%;margin-top:3px;font-size:11px;padding:5px;border:1px solid var(--border);border-radius:5px;resize:vertical;">${escapeHtml(meta.description)}</textarea>
+      </label>
+      <label style="font-size:10px;color:var(--text-muted);font-weight:600;">FUNDING SOURCE (+ amount)
+        <textarea data-ef="funding" rows="3" style="width:100%;margin-top:3px;font-size:11px;padding:5px;border:1px solid var(--border);border-radius:5px;resize:vertical;">${escapeHtml(meta.funding)}</textarea>
+      </label>
+    </div>
+    <div class="archetype-hint">Edits update the hover popup live. Not saved to the export file in this version.</div>`;
+
+  sec.querySelectorAll('textarea[data-ef]').forEach(ta => {
+    ta.addEventListener('input', () => {
+      const field = ta.dataset.ef;
+      if (field === 'urls') {
+        meta.urls = ta.value.split('\n').map(line => {
+          const parts = line.split('|').map(s => s.trim());
+          if (parts.length >= 2 && parts[1]) return [parts[0] || parts[1], parts[1]];
+          if (parts[0]) return [parts[0], parts[0]];
+          return null;
+        }).filter(Boolean);
+      } else {
+        meta[field] = ta.value;
+      }
+    });
+  });
+  container.appendChild(sec);
+}
+
+// ═══ ARCHETYPE CAPTURE ════════════════════════════════════════════════════════
+// Archetype sentence: [Person/Group] is trying to [question/idea]
+//   for which they need access to [data] so they can [technical step].
+// Slots are seeded from RAW where possible and editable in the side panel.
+// archetypeStore keyed by use-case id.
+const archetypeStore = {};
+
+function getArchetype(row) {
+  if (!archetypeStore[row.id]) {
+    const users = [...row.primaryUsers, ...row.secondaryUsers];
+    archetypeStore[row.id] = {
+      person: users.length ? users.join(', ') : '',
+      question: row.useCase ? row.useCase.split(';')[0].trim() : '',
+      data: row.dataset || '',
+      // Mechanism is the closest existing field to "immediate technical step"
+      technicalStep: row.mechanism || ''
+    };
+  }
+  return archetypeStore[row.id];
+}
+
+function archetypeComplete(a) {
+  return !!(a.person && a.question && a.data && a.technicalStep);
+}
+
+function addArchetypeSection(container, row) {
+  const a = getArchetype(row);
+  const sec = document.createElement('div');
+  sec.className = 'panel-section';
+
+  const slot = (field, val) => {
+    const empty = !val ? ' empty' : '';
+    const placeholder = {
+      person: 'person(s) / group(s)',
+      question: 'what question / idea',
+      data: 'type(s) of data',
+      technicalStep: 'immediate technical step'
+    }[field];
+    return `<span class="arch-slot${empty}" contenteditable="true" data-arch="${field}" data-ph="${placeholder}">${escapeHtml(val || placeholder)}</span>`;
+  };
+
+  sec.innerHTML = `
+    <div class="panel-section-label">Use case archetype · editable</div>
+    <div class="archetype-box" id="arch-box">
+      ${slot('person', a.person)} <span class="arch-fixed">is/are trying to</span>
+      ${slot('question', a.question)}
+      <span class="arch-fixed">for which they need access to</span> ${slot('data', a.data)}
+      <span class="arch-fixed">so they can</span> ${slot('technicalStep', a.technicalStep)}<span class="arch-fixed">.</span>
+    </div>
+    <div class="archetype-status ${archetypeComplete(a) ? 'complete' : 'partial'}" id="arch-status"></div>
+    <div class="archetype-hint">Click any yellow slot to edit. Captured by the Capture button.</div>`;
+
+  const updateStatus = () => {
+    const st = sec.querySelector('#arch-status');
+    if (archetypeComplete(a)) {
+      st.textContent = '✓ All four slots filled';
+      st.className = 'archetype-status complete';
+    } else {
+      const filled = ['person','question','data','technicalStep'].filter(f => a[f]).length;
+      st.textContent = `${filled}/4 slots filled`;
+      st.className = 'archetype-status partial';
+    }
+  };
+  updateStatus();
+
+  sec.querySelectorAll('.arch-slot').forEach(el => {
+    const field = el.dataset.arch;
+    el.addEventListener('focus', () => {
+      if (!a[field]) el.textContent = '';
+    });
+    el.addEventListener('blur', () => {
+      const v = el.textContent.trim();
+      a[field] = v;
+      if (!v) {
+        el.textContent = el.dataset.ph;
+        el.classList.add('empty');
+      } else {
+        el.classList.remove('empty');
+      }
+      updateStatus();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  });
+
+  container.appendChild(sec);
+}
+
+// ═══ CAPTURE: build / download / copy / print ═════════════════════════════════
+function buildArchetypePayload() {
+  const useCases = RAW.map(row => {
+    const a = getArchetype(row);
+    return {
+      id: row.id,
+      dataset: row.dataset,
+      useCaseTitle: row.useCase.split(';')[0].trim(),
+      archetype: {
+        person: a.person,
+        question: a.question,
+        data: a.data,
+        technicalStep: a.technicalStep
+      },
+      archetypeSentence:
+        `${a.person || '[person(s)/group(s)]'} is/are trying to ${a.question || '[what question/idea]'} ` +
+        `for which they need access to ${a.data || '[type(s) of data]'} ` +
+        `so they can ${a.technicalStep || '[immediate technical step]'}.`,
+      complete: archetypeComplete(a)
+    };
+  });
+  return {
+    tool: 'Climate Data Use Cases',
+    capture: 'use-case-archetypes',
+    exportedAt: new Date().toISOString(),
+    schemaNote: 'Archetype slots: person -> question/idea -> data -> immediate technical step.',
+    counts: {
+      total: useCases.length,
+      complete: useCases.filter(u => u.complete).length,
+      partial: useCases.filter(u => !u.complete).length
+    },
+    useCases
+  };
+}
+
+function openCaptureModal() {
+  const payload = buildArchetypePayload();
+  const json = JSON.stringify(payload, null, 2);
+  document.getElementById('capture-preview').textContent = json;
+  document.getElementById('capture-summary').innerHTML = `
+    <div class="capture-stat"><div class="capture-stat-num">${payload.counts.total}</div><div class="capture-stat-label">Use Cases</div></div>
+    <div class="capture-stat"><div class="capture-stat-num">${payload.counts.complete}</div><div class="capture-stat-label">All 4 slots</div></div>
+    <div class="capture-stat"><div class="capture-stat-num">${payload.counts.partial}</div><div class="capture-stat-label">Incomplete</div></div>`;
+  document.getElementById('capture-modal').classList.remove('cap-hidden');
+}
+function closeCaptureModal() {
+  document.getElementById('capture-modal').classList.add('cap-hidden');
+}
+
+function showCaptureToast(msg) {
+  const t = document.getElementById('capture-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function captureDownload() {
+  const json = JSON.stringify(buildArchetypePayload(), null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `climate-data-use-cases_archetypes_${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showCaptureToast('Archetype JSON downloaded');
+}
+
+function captureCopy() {
+  const json = JSON.stringify(buildArchetypePayload(), null, 2);
+  const done = () => showCaptureToast('Copied to clipboard');
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = json;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); }
+    catch (e) { showCaptureToast('Copy failed — select the preview text manually'); }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(json).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function capturePrint() {
+  document.body.classList.add('printing-capture');
+  const cleanup = () => {
+    document.body.classList.remove('printing-capture');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  // Safety net if afterprint doesn't fire
+  setTimeout(cleanup, 1000);
+}
+
+document.getElementById('capture-btn').addEventListener('click', openCaptureModal);
+document.getElementById('capture-close-btn').addEventListener('click', closeCaptureModal);
+document.getElementById('capture-download').addEventListener('click', captureDownload);
+document.getElementById('capture-copy').addEventListener('click', captureCopy);
+document.getElementById('capture-print').addEventListener('click', capturePrint);
+document.getElementById('capture-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'capture-modal') closeCaptureModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeCaptureModal();
 });
 
 // Init

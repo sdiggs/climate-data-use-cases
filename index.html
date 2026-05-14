@@ -1,0 +1,2920 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Climate Data Use Cases</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f5f3ee;
+    --canvas-bg: #1c2030;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #e0dbd2;
+    --text-primary: #1a1916;
+    --text-secondary: #6b6760;
+    --text-muted: #9b9690;
+
+    /* Highly distinct node colors */
+    --dataset-fill: #2a7fff;
+    --dataset-light: #ddeeff;
+    --dataset-text: #ffffff;
+
+    --usecase-fill: #e0960a;
+    --usecase-light: #fdf3dc;
+    --usecase-text: #ffffff;
+
+    --user-fill: #8b5cf6;
+    --user-light: #ede9fe;
+    --user-text: #ffffff;
+
+    --topic-fill: #18b870;
+    --topic-light: #d9f5e9;
+    --topic-text: #ffffff;
+
+    --beneficiary-fill: #18b870;
+    --beneficiary-light: #d9f5e9;
+    --beneficiary-text: #ffffff;
+
+    --data-fill: #ef5a22;
+    --data-light: #fdeee8;
+    --data-text: #ffffff;
+
+    --link-color: rgba(255,255,255,0.2);
+    --link-hover: rgba(255,255,255,0.6);
+
+    --node-hover-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .perspective-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .perspective-tabs-wrapper {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    position: relative;
+  }
+
+  .perspective-tabs-wrapper::before {
+    content: 'START FROM';
+    position: absolute;
+    top: -9px;
+    left: 14px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    background: var(--surface2);
+    padding: 0 6px;
+  }
+
+  .perspective-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    background: var(--surface);
+    color: var(--text-secondary);
+    transition: all 0.18s;
+    white-space: nowrap;
+    font-family: inherit;
+    letter-spacing: -0.01em;
+  }
+
+  .tab:hover {
+    color: var(--text-primary);
+    border-color: var(--border);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .tab.active {
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    transform: translateY(-1px);
+  }
+
+  .tab[data-p="dataset"].active  { background: var(--dataset-fill); }
+  .tab[data-p="usecase"].active  { background: var(--usecase-fill); }
+  .tab[data-p="user"].active     { background: #8b5cf6; }
+  .tab[data-p="topic"].active    { background: var(--topic-fill); }
+
+  .cluster-toggle-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 14px;
+    position: relative;
+  }
+
+  .cluster-toggle-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+    transition: color 0.18s;
+  }
+
+  .cluster-toggle-wrapper.active .cluster-toggle-label {
+    color: #475569;
+  }
+
+  .cluster-toggle-switch {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+  }
+
+  .cluster-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+  }
+
+  .cluster-toggle-track {
+    display: block;
+    width: 38px;
+    height: 22px;
+    background: var(--border);
+    border-radius: 11px;
+    transition: background 0.2s;
+    position: relative;
+  }
+
+  .cluster-toggle-switch input:checked + .cluster-toggle-track {
+    background: #475569;
+  }
+
+  .cluster-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  .cluster-toggle-switch input:checked + .cluster-toggle-track .cluster-toggle-thumb {
+    transform: translateX(16px);
+  }
+
+  /* Physics toggle — distinct teal accent when on */
+  .physics-toggle-wrapper.active .cluster-toggle-label { color: #0f766e; }
+  .physics-toggle-wrapper .cluster-toggle-switch input:checked + .cluster-toggle-track { background: #0f766e; }
+
+  /* Louvain toggle — distinct indigo accent when on */
+  .louvain-toggle-wrapper.active .cluster-toggle-label { color: #4338ca; }
+  .louvain-toggle-wrapper .cluster-toggle-switch input:checked + .cluster-toggle-track { background: #4338ca; }
+
+  /* Info icon + hover definition */
+  .info-icon {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-muted);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+    position: relative;
+    flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .info-icon:hover { border-color: #4338ca; color: #4338ca; }
+
+  .info-icon .info-tip {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: -8px;
+    width: 260px;
+    background: var(--text-primary);
+    color: #fff;
+    padding: 10px 13px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: normal;
+    text-transform: none;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.28);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.16s, transform 0.16s, visibility 0.16s;
+    z-index: 1200;
+    pointer-events: none;
+  }
+  .info-icon .info-tip::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    right: 11px;
+    border: 6px solid transparent;
+    border-bottom-color: var(--text-primary);
+  }
+  .info-icon:hover .info-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+  .info-tip-term { font-weight: 700; color: #a5b4fc; }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-box {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text-primary);
+    width: 160px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-box:focus { border-color: var(--text-secondary); }
+  .search-box::placeholder { color: var(--text-muted); }
+
+  .reset-btn {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reset-btn:hover { background: var(--surface2); color: var(--text-primary); }
+
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  #graph-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--canvas-bg);
+  }
+
+  svg#graph {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  svg#graph:active { cursor: grabbing; }
+
+  .node-group { cursor: pointer; }
+
+  .node-circle {
+    transition: filter 0.15s;
+    stroke-width: 1.5;
+  }
+  .node-group:hover .node-circle { filter: brightness(1.15); }
+  .node-group.dimmed { opacity: 0.18; pointer-events: none; }
+  .node-group.highlighted .node-circle { filter: drop-shadow(0 0 8px rgba(0,0,0,0.3)) brightness(1.1); }
+
+  .node-label {
+    font-family: 'DM Sans', sans-serif;
+    pointer-events: none;
+    dominant-baseline: central;
+    text-anchor: middle;
+    paint-order: stroke fill;
+    stroke-linejoin: round;
+  }
+
+  .link-line {
+    stroke: var(--link-color);
+    stroke-width: 1.2;
+    fill: none;
+    transition: stroke 0.15s, stroke-width 0.15s, opacity 0.15s;
+  }
+  .link-line.dimmed { opacity: 0.06; }
+  .link-line.highlighted { stroke: var(--link-hover); stroke-width: 2; opacity: 1; }
+
+  #side-panel {
+    width: 300px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s;
+  }
+  #side-panel.hidden { width: 0; overflow: hidden; border-left: none; }
+
+  #cluster-panel {
+    width: 260px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.2s;
+  }
+  #cluster-panel.hidden { width: 0; overflow: hidden; border-left: none; }
+
+  .panel-header {
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  .panel-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 3px 8px;
+    border-radius: 5px;
+    margin-bottom: 8px;
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+
+  .panel-body { padding: 14px 18px; flex: 1; }
+
+  .panel-section {
+    margin-bottom: 18px;
+  }
+
+  .panel-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .panel-section-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .connection-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .chip {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    font-weight: 500;
+    transition: opacity 0.12s, transform 0.1s;
+  }
+  .chip:hover { opacity: 0.82; transform: scale(0.97); }
+
+  .chip-dataset { background: var(--dataset-fill); color: var(--dataset-text); }
+  .chip-usecase { background: var(--usecase-fill); color: var(--usecase-text); }
+  .chip-user { background: var(--user-fill); color: var(--user-text); }
+  .chip-user-primary { background: var(--user-fill); color: var(--user-text); border: 2px solid rgba(255,255,255,0.5); }
+  .chip-user-secondary { background: transparent; color: var(--user-fill); border: 1.5px solid var(--user-fill); }
+  .chip-topic { background: var(--topic-fill); color: var(--topic-text); }
+  .chip-beneficiary { background: var(--beneficiary-fill); color: var(--beneficiary-text); }
+  .chip-data { background: var(--data-fill); color: var(--data-text); }
+
+  .cluster-accordion {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .cluster-accordion-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s;
+  }
+  .cluster-accordion-header:hover { background: var(--surface2); }
+
+  .cluster-accordion-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .cluster-accordion-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .cluster-accordion-count {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 1px 7px;
+  }
+
+  .cluster-accordion-arrow {
+    font-size: 10px;
+    color: var(--text-muted);
+    transition: transform 0.18s;
+  }
+  .cluster-accordion.open .cluster-accordion-arrow { transform: rotate(90deg); }
+
+  .cluster-accordion-body {
+    display: none;
+    padding: 4px 12px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .cluster-accordion.open .cluster-accordion-body { display: block; }
+
+  .cluster-uc-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.12s;
+  }
+  .cluster-uc-item:last-child { border-bottom: none; }
+  .cluster-uc-item:hover { opacity: 0.72; }
+  .cluster-uc-item.cluster-uc-active {
+    background: rgba(0,0,0,0.04);
+    border-radius: 5px;
+    opacity: 1;
+  }
+  .cluster-uc-item.cluster-uc-active .cluster-uc-label {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .cluster-accordion.cluster-lit > .cluster-accordion-header {
+    background: var(--surface2);
+  }
+  .cluster-accordion.cluster-lit > .cluster-accordion-header .cluster-accordion-title {
+    color: var(--text-primary);
+  }
+
+  .cluster-uc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  .cluster-uc-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  .cluster-uc-dataset {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .cluster-panel-intro {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .close-panel {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    transition: all 0.12s;
+  }
+  .close-panel:hover { background: var(--border); color: var(--text-primary); }
+
+  .legend {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 10px;
+    backdrop-filter: blur(4px);
+  }
+
+  .legend-title {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 2px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    white-space: nowrap;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .hint {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+    text-align: right;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+
+  .toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-60px);
+    background: var(--text-primary);
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    transition: transform 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 8px;
+    color: var(--text-muted);
+    padding: 30px;
+    text-align: center;
+  }
+  .report-btn {
+    padding: 5px 12px;
+    border: 1.5px solid var(--dataset-fill);
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--dataset-fill);
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .report-btn:hover { background: var(--dataset-fill); color: #fff; }
+
+  /* Modal overlay */
+  .report-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .report-modal.rpt-hidden { display: none; }
+
+  .report-modal-inner {
+    background: var(--surface);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 820px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  .report-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .report-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .report-modal-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .report-modal-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .report-close-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .report-close-btn:hover { background: var(--border); }
+
+  .report-back-btn, .report-print-btn {
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-secondary);
+  }
+  .report-back-btn:hover, .report-print-btn:hover { background: var(--border); color: var(--text-primary); }
+  .report-print-btn { border-color: var(--dataset-fill); color: var(--dataset-fill); background: var(--surface); }
+  .report-print-btn:hover { background: var(--dataset-fill); color: #fff; }
+  .rpt-hidden { display: none !important; }
+
+  .report-modal-body {
+    overflow-y: auto;
+    flex: 1;
+    padding: 20px 24px;
+  }
+
+  /* Report type selector */
+  .report-type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .report-type-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .report-type-card:hover { border-color: var(--dataset-fill); box-shadow: 0 2px 12px rgba(42,127,255,0.1); transform: translateY(-1px); }
+
+  .report-type-num {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .report-type-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 5px;
+  }
+
+  .report-type-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Report output styles */
+  .report-output { font-family: 'DM Sans', sans-serif; }
+
+  .report-section {
+    margin-bottom: 28px;
+    break-inside: avoid;
+  }
+
+  .report-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .report-section-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .report-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  .report-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .report-table tr:last-child td { border-bottom: none; }
+  .report-table tr:hover td { background: var(--surface2); }
+
+  .report-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin: 2px;
+    font-weight: 500;
+  }
+
+  .report-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .report-stat-card {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .report-stat-num {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .report-stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .report-gap-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .report-gap-low { background: #fef3c7; color: #92400e; }
+  .report-gap-medium { background: #fee2e2; color: #991b1b; }
+  .report-gap-high { background: #dcfce7; color: #166534; }
+
+  @media print {
+    .report-modal-header { display: none; }
+    .report-modal-inner { box-shadow: none; max-height: none; }
+    .report-modal { padding: 0; background: white; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="header-title">Climate Data Use Cases</div>
+  </div>
+  <span class="perspective-label" style="display:none"></span>
+  <div class="perspective-tabs-wrapper">
+    <div class="perspective-tabs">
+      <button class="tab active" data-p="dataset">Data</button>
+      <button class="tab" data-p="usecase">Use Case</button>
+      <button class="tab" data-p="user">User</button>
+    </div>
+  </div>
+  <div class="cluster-toggle-wrapper">
+    <span class="cluster-toggle-label">Operational Clusters</span>
+    <label class="cluster-toggle-switch">
+      <input type="checkbox" id="cluster-toggle">
+      <span class="cluster-toggle-track">
+        <span class="cluster-toggle-thumb"></span>
+      </span>
+    </label>
+  </div>
+  <div class="cluster-toggle-wrapper physics-toggle-wrapper active">
+    <span class="cluster-toggle-label">Physics</span>
+    <label class="cluster-toggle-switch">
+      <input type="checkbox" id="physics-toggle" checked>
+      <span class="cluster-toggle-track">
+        <span class="cluster-toggle-thumb"></span>
+      </span>
+    </label>
+  </div>
+  <div class="cluster-toggle-wrapper louvain-toggle-wrapper">
+    <span class="cluster-toggle-label">Louvain</span>
+    <span class="info-icon">i<span class="info-tip"><span class="info-tip-term">Louvain community detection.</span> An algorithm that finds communities — densely connected groups — in a network by iteratively reassigning nodes to maximize modularity. Toggle on to recolor every node by its detected community: a data-driven view of which datasets, use cases, users, and beneficiaries naturally cluster together, independent of the editorial Operational Clusters.</span></span>
+    <label class="cluster-toggle-switch">
+      <input type="checkbox" id="louvain-toggle">
+      <span class="cluster-toggle-track">
+        <span class="cluster-toggle-thumb"></span>
+      </span>
+    </label>
+  </div>
+  <div class="controls">
+    <input type="text" class="search-box" placeholder="Search nodes…" id="search-input">
+    <button class="reset-btn" id="reset-btn">Reset view</button>
+    <button class="report-btn" id="report-btn">📄 Reports</button>
+  </div>
+</header>
+
+<div class="main">
+  <div id="graph-container">
+    <svg id="graph"></svg>
+    <div class="legend" id="legend"></div>
+    <div class="hint">Scroll to zoom · Drag to pan<br>Click a node to explore</div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div id="side-panel" class="hidden">
+    <div class="panel-header">
+      <button class="close-panel" id="close-panel">✕</button>
+      <div class="panel-type-badge" id="panel-badge"></div>
+      <div class="panel-title" id="panel-title"></div>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+  <div id="cluster-panel" class="hidden">
+    <div class="panel-header">
+      <div class="panel-type-badge" style="background:#47556922;color:#475569">Operational Clusters</div>
+      <div class="panel-title">Cluster View</div>
+    </div>
+    <div class="panel-body" id="cluster-panel-body"></div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div id="report-modal" class="report-modal rpt-hidden">
+  <div class="report-modal-inner">
+    <div class="report-modal-header">
+      <div>
+        <div class="report-modal-title" id="report-modal-title">Generate Report</div>
+        <div class="report-modal-sub" id="report-modal-sub">Select a report type below</div>
+      </div>
+      <div class="report-modal-actions">
+        <button class="report-print-btn hidden" id="report-print-btn">⬇ Download / Print</button>
+        <button class="report-back-btn hidden" id="report-back-btn">← Back</button>
+        <button class="report-close-btn" id="report-close-btn">✕</button>
+      </div>
+    </div>
+    <div class="report-modal-body" id="report-modal-body"></div>
+  </div>
+</div>
+<script>
+const RAW = [
+  {
+    id: "atlas14",
+    dataset: "Atlas 14",
+    useCase: "Agricultural planning, Drought & flood assessment",
+    mechanism: "Combine with model analysis for nowcasting; Asset condition to prioritize water mains",
+    transformation: "Better trends and nowcasting; Climate monitoring outputs",
+    climateAction: "Adaptation / Resilience (could also support Mitigation)",
+    primaryUsers: ["Researchers", "Urban planners"],
+    secondaryUsers: ["Farmers", "Agricultural planners"],
+    beneficiaries: ["Farmers", "Citizens", "Residents"],
+    dataConnections: ["Climate models", "Severe weather data", "LOCA 2"],
+    altUses: ["Utility & code planners", "Insurers (pricing risk)", "Policymakers", "Community advocacy"],
+    teamMembers: "Frank, Gavin, Matt, Brittany"
+  },
+  {
+    id: "iri",
+    dataset: "IRI",
+    useCase: "Anticipatory action for agriculture; Seasonal/subseasonal forecasts for NGO intervention",
+    mechanism: "Distribute drought-resistant seed if forecasts indicate likely drought",
+    transformation: "Map of drought risk",
+    climateAction: "Adaptation",
+    primaryUsers: ["National Meteorological Services"],
+    secondaryUsers: ["NGOs", "National responders"],
+    beneficiaries: ["Farmers", "Food security stakeholders"],
+    dataConnections: ["Food insecurity data", "Observations", "NMME/S2S forecasts", "CHIRPS"],
+    altUses: ["Public health"],
+    teamMembers: "Maria Jose Sousa, Adam Sobel, Sarah Fox, Abby Andre, Aaron Kaplan"
+  },
+  {
+    id: "iri-sub",
+    dataset: "IRI Subseasonal",
+    useCase: "Commodity trading",
+    mechanism: "Buy or sell commodities based on forecast",
+    transformation: "Investment & allocation decisions; Contracts",
+    climateAction: "Adaptation (if used in public sphere)",
+    primaryUsers: ["Traders", "Firms", "Utilities"],
+    secondaryUsers: ["Energy producers", "Agricultural producers", "Buyers/sellers"],
+    beneficiaries: ["Traders & investors", "Utilities", "Consumers"],
+    dataConnections: ["Stocks & flows", "Prices", "Inventories / suppliers", "Economic indices"],
+    altUses: ["Nonprofits relaying information to public goods"],
+    teamMembers: "Maria Jose Sousa, Adam Sobel, Sarah Fox, Abby Andre, Aaron Kaplan"
+  },
+  {
+    id: "era-malaria",
+    dataset: "ERA Reanalysis",
+    useCase: "Malaria transmission modeling",
+    mechanism: "Historical climate data drives disease transmission models",
+    transformation: "Historical risk maps",
+    climateAction: "Adaptation",
+    primaryUsers: ["Academia", "WHO"],
+    secondaryUsers: ["WHO", "Red Cross", "Private companies"],
+    beneficiaries: ["In-country health policymakers", "Population at large"],
+    dataConnections: ["Disease transmission model", "Disease units across borders", "Population data", "Social network models", "Economic data"],
+    altUses: [],
+    teamMembers: "Melanie, Melissa, Remi, Prem, Justin"
+  },
+  {
+    id: "era-agri",
+    dataset: "ERA Reanalysis",
+    useCase: "Crop yield & phenology modeling",
+    mechanism: "Characterization of historical data for nowcasting & forecasting",
+    transformation: "Drought index; Soil moisture; Crop yields; Plant/harvest timing",
+    climateAction: "Adaptation",
+    primaryUsers: ["Researchers", "Ag tech companies"],
+    secondaryUsers: ["Financial system", "Ag supply chain", "Insurance & reinsurance"],
+    beneficiaries: ["Farmers", "Consumers"],
+    dataConnections: ["Higher resolution datasets"],
+    altUses: [],
+    teamMembers: "Melanie, Melissa, Remi, Prem, Justin"
+  },
+  {
+    id: "loca",
+    dataset: "LOCA 2",
+    useCase: "Forecasting energy demand & generation potential",
+    mechanism: "Cloud cover → solar; Precipitation → hydro; Heat → demand planning",
+    transformation: "Risk scores; Energy demand/forecast tests; City planning tools",
+    climateAction: "Both Mitigation & Adaptation",
+    primaryUsers: ["Energy analysts / researchers", "Utilities"],
+    secondaryUsers: ["Urban planners", "Developers / investors"],
+    beneficiaries: ["Infrastructure operators", "Utilities", "Citizens"],
+    dataConnections: ["Geospatial maps", "Electricity consumption (historical)", "Infrastructure buildout data", "Past health data (mortality)", "Supply chain disruption data"],
+    altUses: ["Emissions tracking", "Ski industry / tourism", "Forest management (fire risk)", "Disaster response", "Data centers / site selection"],
+    teamMembers: "Shannon, Arlyn, Pranav, Jeremy, Anastasia"
+  },
+  {
+    id: "merra-impact",
+    dataset: "MERRA Reanalysis",
+    useCase: "Analysis of climate variables / inputs to impact models",
+    mechanism: "MERRA + models/observations to fill gaps in data-poor regions",
+    transformation: "Climate assessments; Impact model inputs (economic, health, socio-ecological)",
+    climateAction: "Adaptation",
+    primaryUsers: ["Crop modelers", "Sectoral impact modelers", "Scientists"],
+    secondaryUsers: ["National + local governments", "Humanitarian groups", "IHME"],
+    beneficiaries: ["People in data-poor regions", "Emergency management", "Parametric insurance"],
+    dataConnections: ["Satellite / reanalysis / LOCA2", "Population datasets", "Agricultural & biological data", "Infrastructure data"],
+    altUses: [],
+    teamMembers: "Ian Fisk, Alex de Sherbinin, Campbell Watson, Shineng Hu, Haley Crim"
+  },
+  {
+    id: "merra-clouds",
+    dataset: "MERRA Reanalysis",
+    useCase: "Clouds and climate change (scientific + renewables + crops)",
+    mechanism: "Baseline evaluation / characterization of cloud formation types",
+    transformation: "Baseline characterization of cloud cover",
+    climateAction: "Both Mitigation & Adaptation",
+    primaryUsers: ["Scientists", "Data analysts"],
+    secondaryUsers: ["Insurance & reinsurance", "Solar power siting teams", "Grid planners", "Model developers", "Ag industry", "Aviation"],
+    beneficiaries: ["Farmers", "Solar companies / installers", "Utilities", "Further scientific users"],
+    dataConnections: ["Satellite + in-situ observations", "ERA reanalysis for comparison", "Ocean datasets"],
+    altUses: ["Solar radiation management", "Cloud seeding / rain enhancement"],
+    teamMembers: "Ian Fisk, Alex de Sherbinin, Campbell Watson, Shineng Hu, Haley Crim"
+  },
+  {
+    id: "merra-extreme",
+    dataset: "MERRA Reanalysis",
+    useCase: "Environmental conditions for extreme events (fires, hail) & air quality",
+    mechanism: "Verify a past event to inform future prediction",
+    transformation: "Extreme event prediction; Risk scores; Extreme event maps",
+    climateAction: "Adaptation",
+    primaryUsers: ["Risk analysts", "Scientists"],
+    secondaryUsers: ["Urban planners", "Meteorologists", "Insurance & reinsurance", "Environmental justice groups"],
+    beneficiaries: ["Early warning systems / citizens", "Farmers", "Healthcare", "Emergency management"],
+    dataConnections: ["ERA & satellite/in-situ datasets", "Population & demographic data", "Infrastructure data", "FEMA Risk Index"],
+    altUses: [],
+    teamMembers: "Ian Fisk, Alex de Sherbinin, Campbell Watson, Shineng Hu, Haley Crim"
+  },
+
+  // ── New additions 5/13 ──────────────────────────────────────────────────────
+
+  // Atlas 14 new use cases
+  {
+    id: "atlas14-watershed",
+    dataset: "Atlas 14",
+    useCase: "Watershed observation",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: [],
+    secondaryUsers: [],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "atlas14-business",
+    dataset: "Atlas 14",
+    useCase: "Assessing business interruption costs related to flood risk",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Insurance & reinsurance"],
+    secondaryUsers: ["Businesses"],
+    beneficiaries: ["Businesses", "Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "atlas14-insurance",
+    dataset: "Atlas 14",
+    useCase: "Rating for National Flood Insurance Program; homeowner cost for public/private insurance",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Insurance & reinsurance", "Policymakers"],
+    secondaryUsers: ["Homeowners"],
+    beneficiaries: ["Homeowners", "Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "atlas14-urban",
+    dataset: "Atlas 14",
+    useCase: "Urban design; sewer drainage capacity",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Urban planners", "Engineers"],
+    secondaryUsers: ["Municipalities"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // IRI new use case
+  {
+    id: "iri-reservoir",
+    dataset: "IRI",
+    useCase: "Reservoir management",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: [],
+    secondaryUsers: [],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // ERA Reanalysis new use case
+  {
+    id: "era-agri2",
+    dataset: "ERA Reanalysis",
+    useCase: "Agricultural planning, Drought & flood assessment",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Researchers", "Urban planners"],
+    secondaryUsers: ["Farmers", "Agricultural planners"],
+    beneficiaries: ["Farmers", "Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // MERRA new use cases
+  {
+    id: "merra-datapoor2",
+    dataset: "MERRA Reanalysis",
+    useCase: "Analysis of climate impacts in data poor regions",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: [],
+    secondaryUsers: [],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "merra-agri",
+    dataset: "MERRA Reanalysis",
+    useCase: "Agriculture: planting times seasonally, type of crop, soil moisture",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Farmers", "Ag tech companies"],
+    secondaryUsers: ["Ag supply chain"],
+    beneficiaries: ["Farmers", "Consumers"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "merra-weather",
+    dataset: "MERRA Reanalysis",
+    useCase: "Weather modeling",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Meteorologists", "Scientists"],
+    secondaryUsers: ["Emergency management"],
+    beneficiaries: ["Citizens", "Emergency management"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "merra-historical",
+    dataset: "MERRA Reanalysis",
+    useCase: "Place current extreme events in context historically",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Risk analysts"],
+    secondaryUsers: ["Insurance & reinsurance", "Policymakers"],
+    beneficiaries: ["Citizens", "Emergency management"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "merra-airquality",
+    dataset: "MERRA Reanalysis",
+    useCase: "Air quality",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Environmental justice groups"],
+    secondaryUsers: ["Policymakers", "Healthcare"],
+    beneficiaries: ["Citizens", "Healthcare"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // IBTrACS use cases
+  {
+    id: "ibtracs-insurance",
+    dataset: "IBTrACS",
+    useCase: "Data for assessing and designing parametric insurance solutions globally",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Insurance & reinsurance", "Risk analysts"],
+    secondaryUsers: ["Policymakers"],
+    beneficiaries: ["Homeowners", "Businesses", "Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-tctrends",
+    dataset: "IBTrACS",
+    useCase: "Understanding global tropical cyclone trends due to anthropogenic global warming",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Mitigation & Adaptation",
+    primaryUsers: ["Scientists", "Researchers"],
+    secondaryUsers: ["Policymakers"],
+    beneficiaries: ["Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-ocean",
+    dataset: "IBTrACS",
+    useCase: "Understanding relationships between tropical cyclones and ocean variability",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Researchers"],
+    secondaryUsers: [],
+    beneficiaries: ["Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-models",
+    dataset: "IBTrACS",
+    useCase: "Validating ability of atmospheric models to represent TC variability",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Researchers"],
+    secondaryUsers: ["Model developers"],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-surge",
+    dataset: "IBTrACS",
+    useCase: "Understanding storm surge and inland flood risk and impacts on critical infrastructure",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Risk analysts", "Urban planners"],
+    secondaryUsers: ["Insurance & reinsurance", "Emergency management"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-petro",
+    dataset: "IBTrACS",
+    useCase: "Petrochemical industry for oil exploration, platform design and resilience",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Energy analysts / researchers"],
+    secondaryUsers: ["Engineers"],
+    beneficiaries: ["Businesses"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-stochastic",
+    dataset: "IBTrACS",
+    useCase: "Developing statistical distributions to develop stochastic TC catalogs",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Researchers", "Insurance & reinsurance"],
+    secondaryUsers: [],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-wind",
+    dataset: "IBTrACS",
+    useCase: "Understanding relationship between JMA 10-min wind average vs. JTWC 1-min estimates",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Meteorologists"],
+    secondaryUsers: [],
+    beneficiaries: [],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "ibtracs-frequency",
+    dataset: "IBTrACS",
+    useCase: "Frequency / severity relationships along global coastlines, emergency preparedness planning, wind codes",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Urban planners", "Emergency management", "Policymakers"],
+    secondaryUsers: ["Insurance & reinsurance"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // IOOS
+  {
+    id: "ioos-wind",
+    dataset: "IOOS Data Portals",
+    useCase: "Marine and offshore wind research",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Mitigation & Adaptation",
+    primaryUsers: ["Energy analysts / researchers", "Scientists"],
+    secondaryUsers: ["Developers / investors"],
+    beneficiaries: ["Utilities", "Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // NOAA Snow Cover
+  {
+    id: "noaa-snow-wildfire",
+    dataset: "NOAA Snow Cover Extent",
+    useCase: "Wildfire prediction",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Risk analysts"],
+    secondaryUsers: ["Emergency management", "Policymakers"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // Storm Events Database
+  {
+    id: "storm-hazard",
+    dataset: "Storm Events Database",
+    useCase: "Hazard risk and infrastructure planning",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Urban planners", "Risk analysts"],
+    secondaryUsers: ["Insurance & reinsurance", "Emergency management"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // NOAA Climate Data Records
+  {
+    id: "noaa-cdr-ej",
+    dataset: "NOAA Climate Data Records",
+    useCase: "Environmental justice and community advocacy",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Environmental justice groups", "Community advocates"],
+    secondaryUsers: ["Policymakers"],
+    beneficiaries: ["Frontline communities", "Citizens"],
+    dataConnections: ["FEMA National Risk Index", "EJScreen"],
+    altUses: []
+  },
+  {
+    id: "noaa-cdr-drainage",
+    dataset: "NOAA Climate Data Records",
+    useCase: "Designing municipal drainage system to last 50 years",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Urban planners", "Engineers"],
+    secondaryUsers: ["Municipalities"],
+    beneficiaries: ["Citizens", "Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // U.S. Climate Normals
+  {
+    id: "normals-energy",
+    dataset: "U.S. Climate Normals",
+    useCase: "Forecasting energy demand and generation potential",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Mitigation & Adaptation",
+    primaryUsers: ["Utilities"],
+    secondaryUsers: ["Municipalities"],
+    beneficiaries: ["Residents"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "normals-baseline",
+    dataset: "U.S. Climate Normals",
+    useCase: "Assessing current climate conditions against a baseline",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Scientists", "Researchers"],
+    secondaryUsers: ["Policymakers"],
+    beneficiaries: ["Citizens"],
+    dataConnections: [],
+    altUses: []
+  },
+  {
+    id: "normals-uhi",
+    dataset: "U.S. Climate Normals",
+    useCase: "Urban heat island mapping",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Adaptation",
+    primaryUsers: ["Urban planners", "Scientists"],
+    secondaryUsers: ["Municipalities", "Environmental justice groups"],
+    beneficiaries: ["Residents", "Frontline communities"],
+    dataConnections: [],
+    altUses: []
+  },
+
+  // World Ocean Database
+  {
+    id: "wod-ocean",
+    dataset: "World Ocean Database",
+    useCase: "Track ocean temperature and chemistry changes",
+    mechanism: "",
+    transformation: "",
+    climateAction: "Mitigation & Adaptation",
+    primaryUsers: ["Fisheries Managers", "Scientists"],
+    secondaryUsers: ["Coastal communities", "Indigenous and Tribal Nations"],
+    beneficiaries: ["Subsistence fishing communities", "Coastal communities"],
+    dataConnections: [],
+    altUses: ["Infrastructure investment", "Disaster preparedness", "Managed retreat"]
+  }
+];
+
+const NODE_CONFIG = {
+  dataset:     { color: '#2a7fff', light: '#ddeeff', textColor: '#fff', label: 'Data',               r: 36 },
+  usecase:     { color: '#e0960a', light: '#fdf3dc', textColor: '#fff', label: 'Use Case',           r: 30 },
+  user:        { color: '#8b5cf6', light: '#ede9fe', textColor: '#fff', label: 'User',               r: 26 },
+  topic:       { color: '#18b870', light: '#d9f5e9', textColor: '#fff', label: 'Climate Action Type',r: 28 },
+  beneficiary: { color: '#18b870', light: '#d9f5e9', textColor: '#fff', label: 'Beneficiary',        r: 22 },
+  data:        { color: '#ef5a22', light: '#fdeee8', textColor: '#fff', label: 'Data Connection',    r: 22 },
+  cluster:     { color: '#475569', light: '#e8edf3', textColor: '#fff', label: 'Operational Cluster',r: 52 }
+};
+
+const CLUSTERS = [
+  { id: 'cluster:agri',     label: 'Agriculture & Food Security',        color: '#16a34a', ucIds: ['atlas14', 'iri', 'era-agri', 'iri-reservoir', 'era-agri2', 'merra-agri', 'normals-baseline'] },
+  { id: 'cluster:hazard',   label: 'Climate Hazards & Infrastructure',   color: '#dc2626', ucIds: ['merra-extreme', 'atlas14', 'atlas14-watershed', 'atlas14-urban', 'ibtracs-surge', 'ibtracs-frequency', 'storm-hazard', 'noaa-snow-wildfire', 'noaa-cdr-drainage'] },
+  { id: 'cluster:health',   label: 'Health & Environmental Justice',     color: '#7c3aed', ucIds: ['era-malaria', 'merra-extreme', 'merra-impact', 'merra-airquality', 'noaa-cdr-ej', 'normals-uhi'] },
+  { id: 'cluster:energy',   label: 'Energy & Built Environment',         color: '#0369a1', ucIds: ['loca', 'merra-clouds', 'ioos-wind', 'normals-energy'] },
+  { id: 'cluster:finance',  label: 'Finance, Commodities & Public Risk', color: '#b45309', ucIds: ['iri-sub', 'merra-clouds', 'era-agri', 'atlas14-business', 'atlas14-insurance', 'ibtracs-insurance', 'ibtracs-stochastic'] },
+];
+let currentPerspective = 'dataset';
+let selectedNode = null;
+let simulation = null;
+let allNodes = [], allLinks = [];
+let svgG, linkSel, nodeSel;
+
+function buildGraph(perspective, clusterOverlay = false) {
+  const nodeMap = new Map();
+  const links = [];
+
+  function getNode(id, type, label, meta = {}) {
+    if (!nodeMap.has(id)) {
+      nodeMap.set(id, { id, type, label, meta, connections: new Set() });
+    }
+    return nodeMap.get(id);
+  }
+
+  function addLink(sourceId, targetId, rel = '') {
+    const s = nodeMap.get(sourceId);
+    const t = nodeMap.get(targetId);
+    if (!s || !t) return;
+    s.connections.add(targetId);
+    t.connections.add(sourceId);
+    links.push({ source: sourceId, target: targetId, rel });
+  }
+
+  RAW.forEach(row => {
+    const dsId = 'ds:' + row.dataset;
+    const ucId = 'uc:' + row.id;
+
+    getNode(dsId, 'dataset', row.dataset, { teamMembers: row.teamMembers });
+    getNode(ucId, 'usecase', row.useCase.split(';')[0].trim().substring(0, 55), {
+      fullUseCase: row.useCase,
+      mechanism: row.mechanism,
+      transformation: row.transformation,
+      dataset: row.dataset,
+      dataConnections: row.dataConnections.filter(d => d && d !== '(Not specified)')
+    });
+
+    addLink(dsId, ucId, 'enables');
+
+    [...row.primaryUsers, ...row.secondaryUsers].forEach(u => {
+      const uid = 'user:' + u.trim();
+      getNode(uid, 'user', u.trim().substring(0, 40));
+      addLink(ucId, uid, 'involves');
+    });
+
+    row.beneficiaries.forEach(b => {
+      const bid = 'ben:' + b.trim();
+      getNode(bid, 'beneficiary', b.trim().substring(0, 40));
+      addLink(ucId, bid, 'benefits');
+    });
+
+    row.dataConnections.forEach(d => {
+      if (!d || d === '(Not specified)') return;
+      const did = 'data:' + d.trim();
+      getNode(did, 'data', d.trim().substring(0, 40));
+      addLink(ucId, did, 'data-connects');
+    });
+  });
+
+  // Determine hub nodes based on perspective
+  const pivotTypeMap = {
+    dataset: ['dataset'],
+    usecase: ['usecase'],
+    user: ['user'],
+    topic: ['topic'],
+  };
+
+  // Tag usecase nodes with their cluster membership
+  if (clusterOverlay) {
+    CLUSTERS.forEach(cl => {
+      cl.ucIds.forEach(ucRawId => {
+        const ucId = 'uc:' + ucRawId;
+        if (nodeMap.has(ucId)) {
+          const n = nodeMap.get(ucId);
+          if (!n.clusterIds) n.clusterIds = [];
+          n.clusterIds.push(cl.id);
+          n.primaryCluster = n.primaryCluster || cl.id; // first cluster is primary
+        }
+      });
+    });
+  }
+
+  const nodes = [...nodeMap.values()];
+
+  // Assign radii — pivot nodes are significantly larger
+  nodes.forEach(n => {
+    const base = NODE_CONFIG[n.type]?.r || 24;
+    n.isPivot = pivotTypeMap[perspective].includes(n.type);
+    n.r = n.isPivot ? base * 1.9 : base;
+  });
+
+  return { nodes, links };
+}
+
+const svg = d3.select('#graph');
+const container = document.getElementById('graph-container');
+
+function getSize() {
+  return { w: container.clientWidth, h: container.clientHeight };
+}
+
+const zoom = d3.zoom()
+  .scaleExtent([0.2, 3])
+  .on('zoom', (event) => {
+    svgG.attr('transform', event.transform);
+  });
+
+svg.call(zoom);
+
+svgG = svg.append('g');
+
+// Arrow markers
+const defs = svg.append('defs');
+defs.append('marker')
+  .attr('id', 'arrowhead')
+  .attr('viewBox', '0 0 10 10')
+  .attr('refX', 8).attr('refY', 5)
+  .attr('markerWidth', 5).attr('markerHeight', 5)
+  .attr('orient', 'auto-start-reverse')
+  .append('path')
+  .attr('d', 'M2 1L8 5L2 9')
+  .attr('fill', 'none')
+  .attr('stroke', '#c8c2b8')
+  .attr('stroke-width', 1.5)
+  .attr('stroke-linecap', 'round');
+
+const linkG = svgG.append('g').attr('class', 'links');
+const clusterG = svgG.append('g').attr('class', 'clusters');
+const nodeG = svgG.append('g').attr('class', 'nodes');
+const clusterLabelG = svgG.append('g').attr('class', 'cluster-labels');
+
+function wrapText(text, maxChars) {
+  if (text.length <= maxChars) return [text];
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > maxChars) {
+      if (cur) lines.push(cur.trim());
+      cur = w;
+    } else {
+      cur = (cur + ' ' + w).trim();
+    }
+  }
+  if (cur) lines.push(cur.trim());
+  return lines.slice(0, 3);
+}
+
+function renderGraph(perspective, clusterOverlay = false) {
+  const { w, h } = getSize();
+  svg.attr('width', w).attr('height', h);
+
+  const { nodes, links } = buildGraph(perspective, clusterOverlay);
+  allNodes = nodes;
+  allLinks = links;
+
+  linkG.selectAll('*').remove();
+  nodeG.selectAll('*').remove();
+  clusterG.selectAll('*').remove();
+  clusterLabelG.selectAll('*').remove();
+  linkSel = linkG.selectAll('.link-line')
+    .data(links)
+    .join('line')
+    .attr('class', 'link-line')
+    .style('opacity', d => (d.rel === 'data-connects' || d.rel === 'cluster-link') ? 0 : null);
+
+  // Nodes
+  nodeSel = nodeG.selectAll('.node-group')
+    .data(nodes, d => d.id)
+    .join('g')
+    .attr('class', 'node-group')
+    .call(d3.drag()
+      .on('start', dragStart)
+      .on('drag', dragged)
+      .on('end', dragEnd))
+    .on('click', (event, d) => {
+      event.stopPropagation();
+      selectNode(d);
+    });
+
+  nodeSel.append('circle')
+    .attr('class', 'node-circle')
+    .attr('r', d => d.r)
+    .attr('fill', d => d.clusterColor || NODE_CONFIG[d.type]?.color || '#888')
+    .attr('stroke', d => d.isPivot ? '#ffffff' : 'rgba(255,255,255,0.2)')
+    .attr('stroke-width', d => d.isPivot ? 3 : 1);
+
+  // Outer pulse ring for pivot nodes only
+  nodeSel.filter(d => d.isPivot)
+    .append('circle')
+    .attr('r', d => d.r + 6)
+    .attr('fill', 'none')
+    .attr('stroke', d => d.clusterColor || NODE_CONFIG[d.type]?.color || '#888')
+    .attr('stroke-width', 1.5)
+    .attr('stroke-opacity', 0.4)
+    .style('pointer-events', 'none');
+
+  // Hide data nodes by default
+  nodeSel.style('opacity', d => d.type === 'data' ? 0 : 1)
+         .style('pointer-events', d => d.type === 'data' ? 'none' : null);
+
+  nodeSel.each(function(d) {
+    const el = d3.select(this);
+    const cfg = NODE_CONFIG[d.type];
+    const maxChars = Math.floor(d.r * 1.4);
+    const lines = wrapText(d.label, maxChars);
+    const lineH = 12;
+    const totalH = lines.length * lineH;
+    const startY = -totalH / 2 + lineH / 2;
+    lines.forEach((line, i) => {
+      // Stroke pass for outline legibility
+      el.append('text')
+        .attr('class', 'node-label')
+        .attr('y', startY + i * lineH)
+        .attr('fill', 'none')
+        .attr('stroke', 'rgba(0,0,0,0.55)')
+        .attr('stroke-width', d.isPivot ? 4 : 3)
+        .attr('font-size', d.isPivot ? '12px' : '10px')
+        .attr('font-weight', '700')
+        .text(line);
+      // Fill pass
+      el.append('text')
+        .attr('class', 'node-label')
+        .attr('y', startY + i * lineH)
+        .attr('fill', '#ffffff')
+        .attr('font-size', d.isPivot ? '12px' : '10px')
+        .attr('font-weight', '700')
+        .text(line);
+    });
+  });
+
+  if (simulation) simulation.stop();
+
+  const pivotTypes = {
+    dataset: 'dataset', usecase: 'usecase', user: 'user', topic: 'topic'
+  };
+  const pivotType = pivotTypes[perspective];
+
+  simulation = d3.forceSimulation(nodes)
+    .alphaDecay(0.04)
+    .velocityDecay(0.55)
+    .alphaMin(0.001)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(d => {
+      const st = d.source.type || d.source;
+      const tt = d.target.type || d.target;
+      if (st === pivotType || tt === pivotType) return 150;
+      return 80;
+    }).strength(0.5))
+    .force('charge', d3.forceManyBody().strength(d => d.isPivot ? -600 : -180))
+    .force('center', d3.forceCenter(w / 2, h / 2).strength(0.02))
+    .force('pivotY', d3.forceY(h * 0.38).strength(d => d.isPivot ? 0.18 : 0))
+    .force('otherY', d3.forceY(h * 0.62).strength(d => (!d.isPivot && d.type !== 'data') ? 0.04 : 0))
+    .force('x', d3.forceX(w / 2).strength(0.04))
+    .force('ucClusterX', d3.forceX(w / 2).strength(0))
+    .force('ucClusterY', d3.forceY(h / 2).strength(0))
+    .force('collision', d3.forceCollide().radius(d => d.r + 12).strength(0.9))
+    .on('tick', ticked);
+
+  function ticked() {
+    linkSel
+      .attr('x1', d => d.source.x)
+      .attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x)
+      .attr('y2', d => d.target.y);
+    nodeSel.attr('transform', d => `translate(${d.x},${d.y})`);
+  }
+
+  svg.on('click', () => {
+    if (selectedNode) {
+      selectedNode = null;
+      clearHighlight();
+      hidePanel();
+    }
+  });
+
+  // Post-render: a rebuild produces a fresh node set and a fresh layout pass,
+  // so physics is reset to ON. Louvain communities are recomputed if active.
+  louvainCommunities = null;
+  if (physicsOn !== true) {
+    physicsOn = true;
+    syncPhysicsToggleUI();
+  }
+  if (louvainOn) applyLouvain();
+}
+
+function dragStart(event, d) {
+  if (!event.active && physicsOn) simulation.alphaTarget(0.1).restart();
+  d.fx = d.x; d.fy = d.y;
+}
+function dragged(event, d) {
+  d.fx = event.x; d.fy = event.y;
+  if (!physicsOn) {
+    // Physics off: move the node directly since the simulation isn't ticking
+    d.x = event.x; d.y = event.y;
+    d3.select(this).attr('transform', `translate(${d.x},${d.y})`);
+    linkSel
+      .attr('x1', l => l.source.x).attr('y1', l => l.source.y)
+      .attr('x2', l => l.target.x).attr('y2', l => l.target.y);
+  }
+}
+function dragEnd(event, d) {
+  if (!event.active && physicsOn) simulation.alphaTarget(0);
+  // When physics is off, leave d.fx/d.fy set so the node stays where dropped
+  if (physicsOn) { d.fx = null; d.fy = null; }
+}
+
+function selectNode(d) {
+  selectedNode = d;
+  highlightConnections(d);
+  showPanel(d);
+  if (clusterOverlayOn) highlightClusterPanel(d);
+}
+
+function highlightClusterPanel(d) {
+  // Reset all accordions
+  document.querySelectorAll('.cluster-accordion').forEach(acc => {
+    acc.classList.remove('cluster-lit');
+    acc.classList.remove('open');
+    acc.querySelector('.cluster-accordion-header').style.background = '';
+  });
+  document.querySelectorAll('.cluster-uc-item').forEach(item => {
+    item.classList.remove('cluster-uc-active');
+  });
+
+  if (!d) return;
+
+  // Collect the set of use case node IDs to highlight
+  let ucIds = new Set();
+
+  if (d.type === 'usecase') {
+    ucIds.add(d.id);
+  } else if (d.type === 'dataset') {
+    // Find all use cases connected to this dataset
+    allNodes.forEach(n => {
+      if (n.type === 'usecase' && n.connections.has(d.id)) ucIds.add(n.id);
+    });
+  } else {
+    return;
+  }
+
+  // Open and highlight clusters whose use cases match
+  document.querySelectorAll('.cluster-uc-item').forEach(item => {
+    if (ucIds.has(item.dataset.ucid)) {
+      item.classList.add('cluster-uc-active');
+      const acc = item.closest('.cluster-accordion');
+      if (acc) {
+        acc.classList.add('cluster-lit');
+        acc.classList.add('open');
+        const cl = CLUSTERS.find(c => c.id === acc.dataset.clusterid);
+        if (cl) acc.querySelector('.cluster-accordion-header').style.background = cl.color + '22';
+      }
+    }
+  });
+}
+
+function highlightConnections(d) {
+  const connected = new Set([d.id, ...d.connections]);
+  const isUseCase = d.type === 'usecase';
+
+  // Show/hide data nodes: visible only when a use case is selected and they're connected to it
+  nodeSel
+    .style('opacity', n => {
+      if (n.type === 'data') {
+        return (isUseCase && connected.has(n.id)) ? 1 : 0;
+      }
+      return connected.has(n.id) ? 1 : 0.18;
+    })
+    .style('pointer-events', n => {
+      if (n.type === 'data') return (isUseCase && connected.has(n.id)) ? null : 'none';
+      return connected.has(n.id) ? null : 'none';
+    })
+    .classed('highlighted', n => n.id === d.id);
+
+  linkSel
+    .style('opacity', l => {
+      const sid = l.source.id || l.source;
+      const tid = l.target.id || l.target;
+      if (l.rel === 'data-connects') {
+        return (isUseCase && (sid === d.id || tid === d.id)) ? 0.6 : 0;
+      }
+      return (connected.has(sid) && connected.has(tid)) ? 1 : 0.06;
+    })
+    .classed('highlighted', l => {
+      const sid = l.source.id || l.source;
+      const tid = l.target.id || l.target;
+      return sid === d.id || tid === d.id;
+    });
+
+  // Show data connection legend item only when orange nodes are visible
+  const hasDataNodes = isUseCase && [...connected].some(id => id.startsWith('data:'));
+  setDataLegendVisible(hasDataNodes);
+}
+
+function clearHighlight() {
+  nodeSel
+    .classed('dimmed', false)
+    .classed('highlighted', false)
+    .style('opacity', n => n.type === 'data' ? 0 : 1)
+    .style('pointer-events', n => n.type === 'data' ? 'none' : null);
+
+  linkSel
+    .classed('dimmed', false)
+    .classed('highlighted', false)
+    .style('opacity', l => l.rel === 'data-connects' ? 0 : null);
+
+  setDataLegendVisible(false);
+
+  // Reset cluster panel highlights
+  document.querySelectorAll('.cluster-accordion').forEach(acc => {
+    acc.classList.remove('cluster-lit');
+    acc.querySelector('.cluster-accordion-header').style.background = '';
+  });
+  document.querySelectorAll('.cluster-uc-item').forEach(item => item.classList.remove('cluster-uc-active'));
+}
+
+function showPanel(d) {
+  const panel = document.getElementById('side-panel');
+  panel.classList.remove('hidden');
+
+  const cfg = NODE_CONFIG[d.type] || NODE_CONFIG['usecase'];
+  const badge = document.getElementById('panel-badge');
+  const badgeColor = d.clusterColor || cfg.color;
+  badge.textContent = cfg.label;
+  badge.style.background = badgeColor + '22';
+  badge.style.color = badgeColor;
+
+  document.getElementById('panel-title').textContent = d.label;
+
+  const body = document.getElementById('panel-body');
+  body.innerHTML = '';
+
+  // Type-specific details
+  if (d.type === 'dataset') {
+    const rows = RAW.filter(r => 'ds:' + r.dataset === d.id);
+    if (rows.length) {
+      const ucList = rows.map(r => ({ id: 'uc:' + r.id, label: r.useCase.split(';')[0].trim() }));
+      addChipSection(body, `Use Cases (${ucList.length})`, ucList, 'usecase');
+    }
+  } else if (d.type === 'usecase') {
+    const row = RAW.find(r => 'uc:' + r.id === d.id);
+    if (row) {
+      addSection(body, 'Data', row.dataset);
+      addSection(body, 'Full description', row.useCase);
+      addSection(body, 'Mechanism', row.mechanism);
+      addSection(body, 'Transformation / output', row.transformation);
+      addSection(body, 'Climate action type', row.climateAction);
+      // Primary users
+      if (row.primaryUsers.length) {
+        const primary = row.primaryUsers.map(u => ({ id: 'user:' + u, label: u }));
+        addChipSection(body, 'Primary users', primary, 'user-primary');
+      }
+      // Secondary users
+      if (row.secondaryUsers.length) {
+        const secondary = row.secondaryUsers.map(u => ({ id: 'user:' + u, label: u }));
+        addChipSection(body, 'Secondary users', secondary, 'user-secondary');
+      }
+      if (row.beneficiaries.length) {
+        const bens = row.beneficiaries.map(b => ({ id: 'ben:' + b, label: b }));
+        addChipSection(body, 'Beneficiaries', bens, 'beneficiary');
+      }
+      // Data connections as text list
+      const dataCons = row.dataConnections.filter(d => d && d !== '(Not specified)');
+      if (dataCons.length) {
+        addListSection(body, 'Data connections', dataCons);
+      }
+    }
+  } else if (d.type === 'user') {
+    const primaryCases = RAW.filter(r => r.primaryUsers.some(u => 'user:' + u.trim() === d.id));
+    const secondaryCases = RAW.filter(r => r.secondaryUsers.some(u => 'user:' + u.trim() === d.id) && !r.primaryUsers.some(u => 'user:' + u.trim() === d.id));
+    if (primaryCases.length) {
+      const ucItems = primaryCases.map(r => ({ id: 'uc:' + r.id, label: r.useCase.split(';')[0].trim() }));
+      addChipSection(body, 'Primary role in use cases', ucItems, 'usecase');
+    }
+    if (secondaryCases.length) {
+      const ucItems = secondaryCases.map(r => ({ id: 'uc:' + r.id, label: r.useCase.split(';')[0].trim() }));
+      addChipSection(body, 'Secondary role in use cases', ucItems, 'usecase');
+    }
+    const allCases = [...primaryCases, ...secondaryCases];
+    if (allCases.length) {
+      const datasets = [...new Set(allCases.map(r => r.dataset))].map(ds => ({ id: 'ds:' + ds, label: ds }));
+      addChipSection(body, 'Data used', datasets, 'dataset');
+    }
+  } else if (d.type === 'cluster') {
+    const clusterDef = CLUSTERS.find(c => c.id === d.id);
+    if (clusterDef) {
+      const ucItems = clusterDef.ucIds.map(rawId => {
+        const row = RAW.find(r => r.id === rawId);
+        return row ? { id: 'uc:' + rawId, label: row.useCase.split(';')[0].trim() } : null;
+      }).filter(Boolean);
+      addChipSection(body, `Use Cases (${ucItems.length})`, ucItems, 'usecase');
+      const datasets = [...new Set(clusterDef.ucIds.map(rawId => {
+        const row = RAW.find(r => r.id === rawId);
+        return row ? row.dataset : null;
+      }).filter(Boolean))].map(ds => ({ id: 'ds:' + ds, label: ds }));
+      addChipSection(body, 'Data involved', datasets, 'dataset');
+    }
+  } else if (d.type === 'beneficiary') {
+    const useCases = RAW.filter(r => r.beneficiaries.some(b => 'ben:' + b.trim() === d.id));
+    if (useCases.length) {
+      const ucItems = useCases.map(r => ({ id: 'uc:' + r.id, label: r.useCase.split(';')[0].trim() }));
+      addChipSection(body, 'Benefiting from', ucItems, 'usecase');
+    }
+  } else if (d.type === 'data') {
+    const rows = RAW.filter(r => r.dataConnections.some(dc => 'data:' + dc.trim() === d.id));
+    if (rows.length) {
+      const datasets = [...new Set(rows.map(r => r.dataset))].map(ds => ({ id: 'ds:' + ds, label: ds }));
+      addChipSection(body, 'Connected datasets', datasets, 'dataset');
+    }
+  }
+
+  // Connected nodes as chips
+  const connectedNodes = allNodes.filter(n => d.connections.has(n.id) && n.type !== d.type);
+  const grouped = {};
+  connectedNodes.forEach(n => {
+    if (!grouped[n.type]) grouped[n.type] = [];
+    grouped[n.type].push(n);
+  });
+}
+
+function addSection(container, label, text) {
+  if (!text || text === '(Not specified)') return;
+  const sec = document.createElement('div');
+  sec.className = 'panel-section';
+  sec.innerHTML = `<div class="panel-section-label">${label}</div><div class="panel-section-text">${text}</div>`;
+  container.appendChild(sec);
+}
+
+function addListSection(container, label, items) {
+  if (!items.length) return;
+  const sec = document.createElement('div');
+  sec.className = 'panel-section';
+  const listItems = items.map(item =>
+    `<div style="display:flex;align-items:flex-start;gap:7px;padding:3px 0;border-bottom:1px solid var(--border);">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--data-fill);flex-shrink:0;margin-top:5px;"></span>
+      <span style="font-size:12px;color:var(--text-secondary);line-height:1.45;">${item}</span>
+    </div>`
+  ).join('');
+  sec.innerHTML = `<div class="panel-section-label">${label}</div>${listItems}`;
+  container.appendChild(sec);
+}
+
+function addChipSection(container, label, items, type) {
+  if (!items.length) return;
+  const sec = document.createElement('div');
+  sec.className = 'panel-section';
+  const nodeType = type.replace('-primary', '').replace('-secondary', '');
+  const chips = items.map(item =>
+    `<span class="chip chip-${type}" data-nodeid="${item.id}" data-nodetype="${nodeType}">${item.label}</span>`
+  ).join('');
+  sec.innerHTML = `<div class="panel-section-label">${label}</div><div class="connection-chips">${chips}</div>`;
+  container.appendChild(sec);
+
+  sec.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const nodeId = chip.dataset.nodeid;
+      const node = allNodes.find(n => n.id === nodeId);
+      if (node) selectNode(node);
+    });
+  });
+}
+
+function showClusterPanel() {
+  const panel = document.getElementById('cluster-panel');
+  panel.classList.remove('hidden');
+
+  const body = document.getElementById('cluster-panel-body');
+  body.innerHTML = '';
+
+  const intro = document.createElement('div');
+  intro.className = 'cluster-panel-intro';
+  intro.textContent = 'Click any node to see which operational clusters it belongs to.';
+  body.appendChild(intro);
+
+  CLUSTERS.forEach(cl => {
+    const acc = document.createElement('div');
+    acc.className = 'cluster-accordion';
+    acc.dataset.clusterid = cl.id;
+
+    const ucRows = cl.ucIds.map(rawId => RAW.find(r => r.id === rawId)).filter(Boolean);
+
+    acc.innerHTML = `
+      <div class="cluster-accordion-header">
+        <div class="cluster-accordion-dot" style="background:${cl.color}"></div>
+        <div class="cluster-accordion-title">${cl.label}</div>
+        <span class="cluster-accordion-count">${ucRows.length}</span>
+        <span class="cluster-accordion-arrow">▶</span>
+      </div>
+      <div class="cluster-accordion-body">
+        ${ucRows.map(row => `
+          <div class="cluster-uc-item" data-ucid="uc:${row.id}">
+            <div class="cluster-uc-dot" style="background:${cl.color}"></div>
+            <div>
+              <div class="cluster-uc-label">${row.useCase.split(';')[0].trim()}</div>
+              <div class="cluster-uc-dataset">${row.dataset}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    acc.querySelector('.cluster-accordion-header').addEventListener('click', () => {
+      acc.classList.toggle('open');
+    });
+
+    acc.querySelectorAll('.cluster-uc-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const node = allNodes.find(n => n.id === item.dataset.ucid);
+        if (node) {
+          selectedNode = node;
+          highlightConnections(node);
+          showPanel(node);
+          highlightClusterPanel(node);
+        }
+      });
+    });
+
+    body.appendChild(acc);
+  });
+}
+
+function hideClusterPanel() {
+  document.getElementById('cluster-panel').classList.add('hidden');
+}
+
+function hidePanel() {
+  document.getElementById('side-panel').classList.add('hidden');
+}
+
+function buildLegend(perspective, clusterOverlay = false) {
+  const legend = document.getElementById('legend');
+
+  // Louvain active: show detected-community swatches instead of the type key
+  if (louvainOn && louvainCommunities) {
+    const counts = {};
+    allNodes.forEach(n => {
+      const c = louvainCommunities[n.id];
+      if (c === undefined) return;
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    const ordered = Object.keys(counts).map(Number).sort((a, b) => counts[b] - counts[a]);
+    legend.innerHTML = '<div class="legend-title">Louvain Communities</div>';
+    ordered.forEach((c, i) => {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = `<div class="legend-dot" style="background:${COMMUNITY_PALETTE[c % COMMUNITY_PALETTE.length]}"></div><span>Community ${i + 1} · ${counts[c]} nodes</span>`;
+      legend.appendChild(item);
+    });
+    return;
+  }
+
+  legend.innerHTML = '<div class="legend-title">Key</div>';
+
+  Object.keys(NODE_CONFIG).forEach(type => {
+    if (type === 'data' || type === 'cluster' || type === 'topic') return;
+    const cfg = NODE_CONFIG[type];
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${cfg.color}"></div><span>${cfg.label}</span>`;
+    legend.appendChild(item);
+  });
+
+  // Data connection item — hidden by default, shown when orange nodes are visible
+  const dataItem = document.createElement('div');
+  dataItem.className = 'legend-item';
+  dataItem.id = 'legend-data-item';
+  dataItem.style.display = 'none';
+  dataItem.innerHTML = `<div class="legend-dot" style="background:${NODE_CONFIG.data.color}"></div><span>${NODE_CONFIG.data.label}</span>`;
+  legend.appendChild(dataItem);
+}
+
+function setDataLegendVisible(visible) {
+  const item = document.getElementById('legend-data-item');
+  if (item) item.style.display = visible ? 'flex' : 'none';
+}
+
+// Search
+document.getElementById('search-input').addEventListener('input', function() {
+  const q = this.value.toLowerCase().trim();
+  if (!q) { clearHighlight(); return; }
+  const match = allNodes.find(n => n.label.toLowerCase().includes(q));
+  if (match) {
+    highlightConnections(match);
+    const toast = document.getElementById('toast');
+    toast.textContent = `Found: ${match.label}`;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+});
+
+// Reset
+document.getElementById('reset-btn').addEventListener('click', () => {
+  svg.transition().duration(400).call(zoom.transform, d3.zoomIdentity);
+  clearHighlight();
+  hidePanel();
+  selectedNode = null;
+  document.getElementById('search-input').value = '';
+});
+
+// Close panel
+document.getElementById('close-panel').addEventListener('click', () => {
+  hidePanel();
+  clearHighlight();
+  selectedNode = null;
+  if (clusterOverlayOn) {
+    clusterOverlayOn = false;
+    const toggle = document.getElementById('cluster-toggle');
+    toggle.checked = false;
+    document.querySelector('.cluster-toggle-wrapper').classList.remove('active');
+    hideClusterPanel();
+    renderGraph(currentPerspective, false);
+    buildLegend(currentPerspective, false);
+  }
+});
+
+// Perspective tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    currentPerspective = this.dataset.p;
+    selectedNode = null;
+    const clusterOn = document.getElementById('cluster-toggle').checked;
+    hidePanel();
+    renderGraph(currentPerspective, clusterOn);
+    buildLegend(currentPerspective, clusterOn);
+    if (clusterOn) showClusterPanel();
+  });
+});
+
+// Cluster overlay toggle
+let clusterOverlayOn = false;
+document.getElementById('cluster-toggle').addEventListener('change', function() {
+  clusterOverlayOn = this.checked;
+  document.querySelector('.cluster-toggle-wrapper').classList.toggle('active', clusterOverlayOn);
+  selectedNode = null;
+  clearHighlight();
+  if (clusterOverlayOn) {
+    renderGraph(currentPerspective, true);
+    buildLegend(currentPerspective, true);
+    showClusterPanel();
+  } else {
+    renderGraph(currentPerspective, false);
+    buildLegend(currentPerspective, false);
+    hideClusterPanel();
+    hidePanel();
+  }
+});
+
+// Resize
+window.addEventListener('resize', () => {
+  const { w, h } = getSize();
+  svg.attr('width', w).attr('height', h);
+  if (simulation && physicsOn) simulation.force('center', d3.forceCenter(w / 2, h / 2).strength(0.08)).alpha(0.3).restart();
+});
+
+// ─── REPORTING ────────────────────────────────────────────────────────────────
+
+const REPORT_TYPES = [
+  { id: 1, name: 'Use Case Deep-Dive',         desc: 'Full details for every use case: dataset, mechanism, outputs, users, beneficiaries, and data connections.' },
+  { id: 2, name: 'User & Stakeholder Landscape', desc: 'Who appears most, primary vs secondary roles, and which beneficiary groups have thin coverage.' },
+  { id: 3, name: 'Dataset Coverage',             desc: 'For each dataset: which use cases, users, climate action types, and clusters it supports.' },
+  { id: 4, name: 'Operational Cluster Summary',  desc: 'Per-cluster breakdown of use cases, datasets, users, and beneficiaries.' },
+  { id: 5, name: 'Cross-Cluster Connections',    desc: 'Use cases, datasets, and users that span multiple clusters — the strategic connective tissue.' },
+  { id: 6, name: 'Gap Analysis',                 desc: 'Where connections are thin: isolated datasets, underserved beneficiaries, and coverage gaps.' },
+];
+
+function openReportModal() {
+  document.getElementById('report-modal').classList.remove('rpt-hidden');
+  document.getElementById('report-modal-title').textContent = 'Generate Report';
+  document.getElementById('report-modal-sub').textContent = 'Select a report type below';
+  document.getElementById('report-print-btn').classList.add('rpt-hidden');
+  document.getElementById('report-back-btn').classList.add('rpt-hidden');
+  renderReportSelector();
+}
+
+function closeReportModal() {
+  document.getElementById('report-modal').classList.add('rpt-hidden');
+}
+
+function renderReportSelector() {
+  const body = document.getElementById('report-modal-body');
+  body.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'report-type-grid';
+  REPORT_TYPES.forEach(rt => {
+    const card = document.createElement('div');
+    card.className = 'report-type-card';
+    card.innerHTML = `
+      <div class="report-type-num">Report ${rt.id}</div>
+      <div class="report-type-name">${rt.name}</div>
+      <div class="report-type-desc">${rt.desc}</div>
+    `;
+    card.addEventListener('click', () => runReport(rt));
+    grid.appendChild(card);
+  });
+  body.appendChild(grid);
+}
+
+function runReport(rt) {
+  document.getElementById('report-modal-title').textContent = `Report ${rt.id}: ${rt.name}`;
+  document.getElementById('report-modal-sub').textContent = `Generated ${new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'})}`;
+  document.getElementById('report-print-btn').classList.remove('rpt-hidden');
+  document.getElementById('report-back-btn').classList.remove('rpt-hidden');
+  const body = document.getElementById('report-modal-body');
+  body.innerHTML = '';
+  const output = document.createElement('div');
+  output.className = 'report-output';
+  const generators = { 1: reportUseCaseDive, 2: reportStakeholders, 3: reportDatasets, 4: reportClusters, 5: reportCrossCluster, 6: reportGapAnalysis };
+  generators[rt.id](output);
+  body.appendChild(output);
+}
+
+// ── Report 1: Use Case Deep-Dive ──────────────────────────────────────────────
+function reportUseCaseDive(el) {
+  RAW.forEach(row => {
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.innerHTML = `
+      <div class="report-section-title">
+        <span class="report-section-dot" style="background:${NODE_CONFIG.usecase.color}"></span>
+        ${row.useCase.split(';')[0].trim()}
+      </div>
+      <table class="report-table">
+        <tr><th>Dataset</th><td>${row.dataset}</td></tr>
+        <tr><th>Climate Action</th><td>${row.climateAction}</td></tr>
+        <tr><th>Mechanism</th><td>${row.mechanism}</td></tr>
+        <tr><th>Transformation / Output</th><td>${row.transformation}</td></tr>
+        <tr><th>Primary Users</th><td>${row.primaryUsers.map(u => `<span class="report-tag" style="background:${NODE_CONFIG.user.color}22;color:${NODE_CONFIG.user.color}">${u}</span>`).join('')}</td></tr>
+        <tr><th>Secondary Users</th><td>${row.secondaryUsers.map(u => `<span class="report-tag" style="background:${NODE_CONFIG.user.color}11;color:${NODE_CONFIG.user.color};border:1px solid ${NODE_CONFIG.user.color}44">${u}</span>`).join('')}</td></tr>
+        <tr><th>Beneficiaries</th><td>${row.beneficiaries.map(b => `<span class="report-tag" style="background:${NODE_CONFIG.beneficiary.color}22;color:${NODE_CONFIG.beneficiary.color}">${b}</span>`).join('')}</td></tr>
+        <tr><th>Data Connections</th><td>${row.dataConnections.filter(d=>d).map(d => `<span class="report-tag" style="background:${NODE_CONFIG.data.color}22;color:${NODE_CONFIG.data.color}">${d}</span>`).join('')}</td></tr>
+        <tr><th>Clusters</th><td>${CLUSTERS.filter(c=>c.ucIds.includes(row.id)).map(c=>`<span class="report-tag" style="background:${c.color}22;color:${c.color}">${c.label}</span>`).join('')}</td></tr>
+      </table>
+    `;
+    el.appendChild(sec);
+  });
+}
+
+// ── Report 2: User & Stakeholder Landscape ────────────────────────────────────
+function reportStakeholders(el) {
+  const userMap = {};
+  RAW.forEach(row => {
+    row.primaryUsers.forEach(u => {
+      if (!userMap[u]) userMap[u] = { primary: [], secondary: [] };
+      userMap[u].primary.push(row);
+    });
+    row.secondaryUsers.forEach(u => {
+      if (!userMap[u]) userMap[u] = { primary: [], secondary: [] };
+      userMap[u].secondary.push(row);
+    });
+  });
+  const sorted = Object.entries(userMap).sort((a,b) => (b[1].primary.length + b[1].secondary.length) - (a[1].primary.length + a[1].secondary.length));
+
+  const topPrimary = Object.entries(userMap).sort((a,b) => b[1].primary.length - a[1].primary.length)[0];
+  const topSecondary = Object.entries(userMap).sort((a,b) => b[1].secondary.length - a[1].secondary.length)[0];
+
+  // Stats
+  const statsDiv = document.createElement('div');
+  statsDiv.className = 'report-stat-grid';
+  statsDiv.innerHTML = `
+    <div class="report-stat-card"><div class="report-stat-num">${sorted.length}</div><div class="report-stat-label">Unique User Types</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${sorted.filter(([,v])=>v.primary.length>0).length}</div><div class="report-stat-label">With Primary Roles</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${sorted.filter(([,v])=>v.primary.length===0).length}</div><div class="report-stat-label">Secondary Only</div></div>
+  `;
+  el.appendChild(statsDiv);
+
+  // Top user callouts
+  const callouts = document.createElement('div');
+  callouts.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;';
+  callouts.innerHTML = `
+    <div style="background:${NODE_CONFIG.user.color}14;border:1.5px solid ${NODE_CONFIG.user.color}44;border-radius:8px;padding:12px 14px;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:${NODE_CONFIG.user.color};margin-bottom:5px;">Most Frequent Primary User</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:3px;">${topPrimary[0]}</div>
+      <div style="font-size:11px;color:var(--text-muted);">Primary role in ${topPrimary[1].primary.length} use case${topPrimary[1].primary.length !== 1 ? 's' : ''}</div>
+    </div>
+    <div style="background:${NODE_CONFIG.user.color}14;border:1.5px solid ${NODE_CONFIG.user.color}44;border-radius:8px;padding:12px 14px;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:${NODE_CONFIG.user.color};margin-bottom:5px;">Most Frequent Secondary User</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:3px;">${topSecondary[0]}</div>
+      <div style="font-size:11px;color:var(--text-muted);">Secondary role in ${topSecondary[1].secondary.length} use case${topSecondary[1].secondary.length !== 1 ? 's' : ''}</div>
+    </div>
+  `;
+  el.appendChild(callouts);
+
+  const sec = document.createElement('div');
+  sec.className = 'report-section';
+  sec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.user.color}"></span>All Users by Engagement</div>`;
+  const table = document.createElement('table');
+  table.className = 'report-table';
+  table.innerHTML = `<thead><tr><th>User Type</th><th>Primary Use Cases</th><th>Secondary Use Cases</th><th>Total</th></tr></thead>`;
+  const tbody = document.createElement('tbody');
+  sorted.forEach(([user, data]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${user}</strong></td>
+      <td>${data.primary.map(r=>`<div style="font-size:11px;color:var(--text-secondary)">${r.useCase.split(';')[0].trim().substring(0,45)}…</div>`).join('') || '—'}</td>
+      <td>${data.secondary.map(r=>`<div style="font-size:11px;color:var(--text-muted)">${r.useCase.split(';')[0].trim().substring(0,45)}…</div>`).join('') || '—'}</td>
+      <td><strong>${data.primary.length + data.secondary.length}</strong></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  sec.appendChild(table);
+  el.appendChild(sec);
+
+  // Beneficiary coverage
+  const benMap = {};
+  RAW.forEach(row => row.beneficiaries.forEach(b => { benMap[b] = (benMap[b]||0)+1; }));
+  const benSec = document.createElement('div');
+  benSec.className = 'report-section';
+  benSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.beneficiary.color}"></span>Beneficiary Coverage</div>`;
+  const benTable = document.createElement('table');
+  benTable.className = 'report-table';
+  benTable.innerHTML = `<thead><tr><th>Beneficiary Group</th><th>Use Cases Serving Them</th><th>Coverage</th></tr></thead>`;
+  const benTbody = document.createElement('tbody');
+  Object.entries(benMap).sort((a,b)=>b[1]-a[1]).forEach(([ben,count])=>{
+    const level = count >= 3 ? 'high' : count === 2 ? 'medium' : 'low';
+    const label = count >= 3 ? 'Well covered' : count === 2 ? 'Moderate' : 'Thin coverage';
+    benTbody.innerHTML += `<tr><td>${ben}</td><td>${count}</td><td><span class="report-gap-badge report-gap-${level}">${label}</span></td></tr>`;
+  });
+  benTable.appendChild(benTbody);
+  benSec.appendChild(benTable);
+  el.appendChild(benSec);
+}
+
+// ── Report 3: Dataset Coverage ────────────────────────────────────────────────
+function reportDatasets(el) {
+  const datasets = [...new Set(RAW.map(r=>r.dataset))];
+  datasets.forEach(ds => {
+    const rows = RAW.filter(r=>r.dataset===ds);
+    const allUsers = [...new Set(rows.flatMap(r=>[...r.primaryUsers,...r.secondaryUsers]))];
+    const allBens = [...new Set(rows.flatMap(r=>r.beneficiaries))];
+    const clusters = CLUSTERS.filter(c=>c.ucIds.some(id=>rows.find(r=>r.id===id)));
+    const actions = [...new Set(rows.map(r=>r.climateAction.replace(/^Adaptation.*/,'Adaptation')))];
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.innerHTML = `
+      <div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.dataset.color}"></span>${ds}</div>
+      <table class="report-table">
+        <tr><th>Use Cases (${rows.length})</th><td>${rows.map(r=>`<div style="font-size:12px">${r.useCase.split(';')[0].trim()}</div>`).join('')}</td></tr>
+        <tr><th>Climate Actions</th><td>${actions.map(a=>`<span class="report-tag" style="background:${NODE_CONFIG.topic.color}22;color:${NODE_CONFIG.topic.color}">${a}</span>`).join('')}</td></tr>
+        <tr><th>Users (${allUsers.length})</th><td>${allUsers.map(u=>`<span class="report-tag" style="background:${NODE_CONFIG.user.color}22;color:${NODE_CONFIG.user.color}">${u}</span>`).join('')}</td></tr>
+        <tr><th>Beneficiaries</th><td>${allBens.map(b=>`<span class="report-tag" style="background:${NODE_CONFIG.beneficiary.color}22;color:${NODE_CONFIG.beneficiary.color}">${b}</span>`).join('')}</td></tr>
+        <tr><th>Clusters</th><td>${clusters.map(c=>`<span class="report-tag" style="background:${c.color}22;color:${c.color}">${c.label}</span>`).join('')}</td></tr>
+      </table>
+    `;
+    el.appendChild(sec);
+  });
+}
+
+// ── Report 4: Operational Cluster Summary ─────────────────────────────────────
+function reportClusters(el) {
+  CLUSTERS.forEach(cl => {
+    const rows = cl.ucIds.map(id=>RAW.find(r=>r.id===id)).filter(Boolean);
+    const datasets = [...new Set(rows.map(r=>r.dataset))];
+    const users = [...new Set(rows.flatMap(r=>[...r.primaryUsers,...r.secondaryUsers]))];
+    const bens = [...new Set(rows.flatMap(r=>r.beneficiaries))];
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.innerHTML = `
+      <div class="report-section-title"><span class="report-section-dot" style="background:${cl.color}"></span>${cl.label}</div>
+      <table class="report-table">
+        <tr><th>Use Cases (${rows.length})</th><td>${rows.map(r=>`<div><strong style="font-size:12px">${r.useCase.split(';')[0].trim()}</strong><div style="font-size:11px;color:var(--text-muted)">${r.dataset} · ${r.climateAction.replace(/^Adaptation.*/,'Adaptation')}</div></div>`).join('')}</td></tr>
+        <tr><th>Datasets</th><td>${datasets.map(d=>`<span class="report-tag" style="background:${NODE_CONFIG.dataset.color}22;color:${NODE_CONFIG.dataset.color}">${d}</span>`).join('')}</td></tr>
+        <tr><th>Users</th><td>${users.map(u=>`<span class="report-tag" style="background:${NODE_CONFIG.user.color}22;color:${NODE_CONFIG.user.color}">${u}</span>`).join('')}</td></tr>
+        <tr><th>Beneficiaries</th><td>${bens.map(b=>`<span class="report-tag" style="background:${NODE_CONFIG.beneficiary.color}22;color:${NODE_CONFIG.beneficiary.color}">${b}</span>`).join('')}</td></tr>
+      </table>
+    `;
+    el.appendChild(sec);
+  });
+}
+
+// ── Report 5: Cross-Cluster Connections ───────────────────────────────────────
+function reportCrossCluster(el) {
+  // Use cases in multiple clusters
+  const ucClusters = {};
+  CLUSTERS.forEach(cl => cl.ucIds.forEach(id => {
+    if (!ucClusters[id]) ucClusters[id] = [];
+    ucClusters[id].push(cl);
+  }));
+  const multiUC = Object.entries(ucClusters).filter(([,cls])=>cls.length>1);
+
+  // Datasets spanning multiple clusters
+  const dsClusters = {};
+  CLUSTERS.forEach(cl => {
+    const ds = [...new Set(cl.ucIds.map(id=>RAW.find(r=>r.id===id)).filter(Boolean).map(r=>r.dataset))];
+    ds.forEach(d => { if(!dsClusters[d]) dsClusters[d]=[]; dsClusters[d].push(cl); });
+  });
+  const multiDS = Object.entries(dsClusters).filter(([,cls])=>cls.length>1);
+
+  // Users spanning multiple clusters
+  const userClusters = {};
+  CLUSTERS.forEach(cl => {
+    const rows = cl.ucIds.map(id=>RAW.find(r=>r.id===id)).filter(Boolean);
+    const users = [...new Set(rows.flatMap(r=>[...r.primaryUsers,...r.secondaryUsers]))];
+    users.forEach(u => { if(!userClusters[u]) userClusters[u]=[]; userClusters[u].push(cl); });
+  });
+  const multiUsers = Object.entries(userClusters).filter(([,cls])=>cls.length>1).sort((a,b)=>b[1].length-a[1].length);
+
+  const statsDiv = document.createElement('div');
+  statsDiv.className = 'report-stat-grid';
+  statsDiv.innerHTML = `
+    <div class="report-stat-card"><div class="report-stat-num">${multiUC.length}</div><div class="report-stat-label">Cross-Cluster Use Cases</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${multiDS.length}</div><div class="report-stat-label">Cross-Cluster Datasets</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${multiUsers.length}</div><div class="report-stat-label">Cross-Cluster User Types</div></div>
+  `;
+  el.appendChild(statsDiv);
+
+  // Use cases table
+  const ucSec = document.createElement('div');
+  ucSec.className = 'report-section';
+  ucSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.usecase.color}"></span>Use Cases Spanning Multiple Clusters</div>`;
+  const ucTable = document.createElement('table');
+  ucTable.className = 'report-table';
+  ucTable.innerHTML = `<thead><tr><th>Use Case</th><th>Dataset</th><th>Clusters</th></tr></thead>`;
+  const ucTbody = document.createElement('tbody');
+  multiUC.forEach(([id, cls]) => {
+    const row = RAW.find(r=>r.id===id);
+    if (!row) return;
+    ucTbody.innerHTML += `<tr><td>${row.useCase.split(';')[0].trim()}</td><td>${row.dataset}</td><td>${cls.map(c=>`<span class="report-tag" style="background:${c.color}22;color:${c.color}">${c.label}</span>`).join('')}</td></tr>`;
+  });
+  ucTable.appendChild(ucTbody);
+  ucSec.appendChild(ucTable);
+  el.appendChild(ucSec);
+
+  // Datasets table
+  const dsSec = document.createElement('div');
+  dsSec.className = 'report-section';
+  dsSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.dataset.color}"></span>Datasets Spanning Multiple Clusters</div>`;
+  const dsTable = document.createElement('table');
+  dsTable.className = 'report-table';
+  dsTable.innerHTML = `<thead><tr><th>Dataset</th><th>Clusters</th></tr></thead>`;
+  const dsTbody = document.createElement('tbody');
+  multiDS.forEach(([ds,cls]) => {
+    dsTbody.innerHTML += `<tr><td>${ds}</td><td>${cls.map(c=>`<span class="report-tag" style="background:${c.color}22;color:${c.color}">${c.label}</span>`).join('')}</td></tr>`;
+  });
+  dsTable.appendChild(dsTbody);
+  dsSec.appendChild(dsTable);
+  el.appendChild(dsSec);
+
+  // Users table
+  const uSec = document.createElement('div');
+  uSec.className = 'report-section';
+  uSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.user.color}"></span>User Types Spanning Multiple Clusters</div>`;
+  const uTable = document.createElement('table');
+  uTable.className = 'report-table';
+  uTable.innerHTML = `<thead><tr><th>User Type</th><th>Clusters (${CLUSTERS.length} total)</th></tr></thead>`;
+  const uTbody = document.createElement('tbody');
+  multiUsers.forEach(([user,cls]) => {
+    uTbody.innerHTML += `<tr><td>${user}</td><td>${cls.map(c=>`<span class="report-tag" style="background:${c.color}22;color:${c.color}">${c.label}</span>`).join('')}</td></tr>`;
+  });
+  uTable.appendChild(uTbody);
+  uSec.appendChild(uTable);
+  el.appendChild(uSec);
+}
+
+// ── Report 6: Gap Analysis ────────────────────────────────────────────────────
+function reportGapAnalysis(el) {
+  // Datasets with few use cases
+  const dsCounts = {};
+  RAW.forEach(r => { dsCounts[r.dataset] = (dsCounts[r.dataset]||0)+1; });
+
+  // Users with only secondary roles
+  const userRoles = {};
+  RAW.forEach(r => {
+    r.primaryUsers.forEach(u => { if(!userRoles[u]) userRoles[u]={p:0,s:0}; userRoles[u].p++; });
+    r.secondaryUsers.forEach(u => { if(!userRoles[u]) userRoles[u]={p:0,s:0}; userRoles[u].s++; });
+  });
+  const secondaryOnly = Object.entries(userRoles).filter(([,v])=>v.p===0);
+
+  // Beneficiaries with thin coverage
+  const benCounts = {};
+  RAW.forEach(r => r.beneficiaries.forEach(b => { benCounts[b]=(benCounts[b]||0)+1; }));
+  const thinBens = Object.entries(benCounts).filter(([,c])=>c===1);
+
+  // Datasets not in any cluster
+  const datasetsInClusters = new Set(CLUSTERS.flatMap(cl=>cl.ucIds.map(id=>RAW.find(r=>r.id===id)).filter(Boolean).map(r=>r.dataset)));
+  const unclustered = Object.keys(dsCounts).filter(d=>!datasetsInClusters.has(d));
+
+  // Climate actions with few use cases
+  const actionCounts = {};
+  RAW.forEach(r => { const a=r.climateAction.replace(/^Adaptation.*/,'Adaptation'); actionCounts[a]=(actionCounts[a]||0)+1; });
+
+  const statsDiv = document.createElement('div');
+  statsDiv.className = 'report-stat-grid';
+  statsDiv.innerHTML = `
+    <div class="report-stat-card"><div class="report-stat-num">${secondaryOnly.length}</div><div class="report-stat-label">Secondary-Only User Types</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${thinBens.length}</div><div class="report-stat-label">Thinly Covered Beneficiaries</div></div>
+    <div class="report-stat-card"><div class="report-stat-num">${Object.values(actionCounts).filter(c=>c===1).length}</div><div class="report-stat-label">Single-Use-Case Actions</div></div>
+  `;
+  el.appendChild(statsDiv);
+
+  // Secondary-only users
+  if (secondaryOnly.length) {
+    const sec = document.createElement('div');
+    sec.className = 'report-section';
+    sec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.user.color}"></span>Users Never in a Primary Role</div><p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">These user types only appear as secondary users — potential opportunity to deepen engagement.</p>`;
+    const table = document.createElement('table');
+    table.className = 'report-table';
+    table.innerHTML = `<thead><tr><th>User Type</th><th>Secondary Use Cases</th></tr></thead>`;
+    const tbody = document.createElement('tbody');
+    secondaryOnly.forEach(([u,v]) => {
+      const ucs = RAW.filter(r=>r.secondaryUsers.includes(u)).map(r=>r.useCase.split(';')[0].trim().substring(0,50)).join(', ');
+      tbody.innerHTML += `<tr><td>${u}</td><td style="font-size:11px">${ucs}</td></tr>`;
+    });
+    table.appendChild(tbody);
+    sec.appendChild(table);
+    el.appendChild(sec);
+  }
+
+  // Thin beneficiaries
+  const benSec = document.createElement('div');
+  benSec.className = 'report-section';
+  benSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.beneficiary.color}"></span>Beneficiary Coverage Gaps</div>`;
+  const benTable = document.createElement('table');
+  benTable.className = 'report-table';
+  benTable.innerHTML = `<thead><tr><th>Beneficiary</th><th>Use Cases</th><th>Coverage</th></tr></thead>`;
+  const benTbody = document.createElement('tbody');
+  Object.entries(benCounts).sort((a,b)=>a[1]-b[1]).forEach(([b,c])=>{
+    const level = c>=3?'high':c===2?'medium':'low';
+    const label = c>=3?'Well covered':c===2?'Moderate':'Only 1 use case';
+    benTbody.innerHTML += `<tr><td>${b}</td><td>${c}</td><td><span class="report-gap-badge report-gap-${level}">${label}</span></td></tr>`;
+  });
+  benTable.appendChild(benTbody);
+  benSec.appendChild(benTable);
+  el.appendChild(benSec);
+
+  // Climate action gaps
+  const actionSec = document.createElement('div');
+  actionSec.className = 'report-section';
+  actionSec.innerHTML = `<div class="report-section-title"><span class="report-section-dot" style="background:${NODE_CONFIG.topic.color}"></span>Climate Action Type Coverage</div>`;
+  const actionTable = document.createElement('table');
+  actionTable.className = 'report-table';
+  actionTable.innerHTML = `<thead><tr><th>Climate Action</th><th>Use Cases</th><th>Note</th></tr></thead>`;
+  const actionTbody = document.createElement('tbody');
+  Object.entries(actionCounts).sort((a,b)=>b[1]-a[1]).forEach(([a,c])=>{
+    const note = c===1 ? '<span class="report-gap-badge report-gap-low">Thin — only 1 use case</span>' : c>=3 ? '<span class="report-gap-badge report-gap-high">Strong coverage</span>' : '<span class="report-gap-badge report-gap-medium">Moderate</span>';
+    actionTbody.innerHTML += `<tr><td>${a}</td><td>${c}</td><td>${note}</td></tr>`;
+  });
+  actionTable.appendChild(actionTbody);
+  actionSec.appendChild(actionTable);
+  el.appendChild(actionSec);
+}
+
+// ── Wire up buttons ───────────────────────────────────────────────────────────
+document.getElementById('report-btn').addEventListener('click', openReportModal);
+document.getElementById('report-close-btn').addEventListener('click', closeReportModal);
+document.getElementById('report-back-btn').addEventListener('click', () => {
+  document.getElementById('report-print-btn').classList.add('rpt-hidden');
+  document.getElementById('report-back-btn').classList.add('rpt-hidden');
+  document.getElementById('report-modal-title').textContent = 'Generate Report';
+  document.getElementById('report-modal-sub').textContent = 'Select a report type below';
+  renderReportSelector();
+});
+document.getElementById('report-print-btn').addEventListener('click', () => window.print());
+
+// ─── PHYSICS + LOUVAIN ────────────────────────────────────────────────────────
+
+let physicsOn = true;
+let louvainOn = false;
+let louvainCommunities = null;
+
+// Palette for detected communities — chosen to read clearly on the dark canvas
+const COMMUNITY_PALETTE = [
+  '#ef5a22', '#2a7fff', '#18b870', '#8b5cf6', '#e0960a',
+  '#ec4899', '#06b6d4', '#dc2626', '#84cc16', '#a855f7',
+  '#14b8a6', '#f59e0b', '#3b82f6', '#10b981', '#f43f5e'
+];
+
+// ── Physics: pause/resume the force simulation ────────────────────────────────
+function syncPhysicsToggleUI() {
+  const wrap = document.querySelector('.physics-toggle-wrapper');
+  const input = document.getElementById('physics-toggle');
+  if (wrap) wrap.classList.toggle('active', physicsOn);
+  if (input) input.checked = physicsOn;
+}
+
+function setPhysics(on) {
+  physicsOn = on;
+  syncPhysicsToggleUI();
+  if (on) {
+    // Release every node back to the simulation
+    allNodes.forEach(n => { n.fx = null; n.fy = null; });
+    if (simulation) simulation.alpha(0.3).restart();
+  } else {
+    // Pin every node where it currently sits
+    allNodes.forEach(n => { n.fx = n.x; n.fy = n.y; });
+    if (simulation) simulation.stop();
+  }
+}
+
+// ── Louvain community detection (multi-level modularity optimization) ─────────
+function louvain(nodes, links) {
+  let adj = new Map();
+  nodes.forEach(n => adj.set(n.id, new Map()));
+  let m = 0;
+  links.forEach(l => {
+    const s = l.source.id || l.source;
+    const t = l.target.id || l.target;
+    if (!adj.has(s) || !adj.has(t)) return;
+    if (s === t) { adj.get(s).set(s, (adj.get(s).get(s) || 0) + 2); m += 1; return; }
+    adj.get(s).set(t, (adj.get(s).get(t) || 0) + 1);
+    adj.get(t).set(s, (adj.get(t).get(s) || 0) + 1);
+    m += 1;
+  });
+  if (m === 0) { const r = {}; nodes.forEach((n, i) => r[n.id] = i); return r; }
+  const twoM = 2 * m;
+
+  let members = new Map();
+  adj.forEach((_, id) => members.set(id, [id]));
+  const finalMap = {};
+  nodes.forEach(n => { finalMap[n.id] = n.id; });
+
+  // One pass of local modularity optimization on a weighted graph
+  function phase1(graph) {
+    const ids = [...graph.keys()];
+    const k = new Map();
+    ids.forEach(id => {
+      let s = 0;
+      for (const w of graph.get(id).values()) s += w;
+      k.set(id, s);
+    });
+    const comm = new Map();
+    const sumTot = new Map();
+    ids.forEach((id, i) => { comm.set(id, i); sumTot.set(i, k.get(id)); });
+
+    let improved = true, moved = false, pass = 0;
+    while (improved && pass < 100) {
+      improved = false; pass++;
+      for (const id of ids) {
+        const ki = k.get(id);
+        const curC = comm.get(id);
+        const wToComm = new Map();
+        for (const [nbr, w] of graph.get(id)) {
+          if (nbr === id) continue;
+          const c = comm.get(nbr);
+          wToComm.set(c, (wToComm.get(c) || 0) + w);
+        }
+        sumTot.set(curC, sumTot.get(curC) - ki);
+        let bestC = curC;
+        let bestGain = (wToComm.get(curC) || 0) - sumTot.get(curC) * ki / twoM;
+        for (const [c, wc] of wToComm) {
+          if (c === curC) continue;
+          const gain = wc - (sumTot.get(c) || 0) * ki / twoM;
+          if (gain > bestGain + 1e-12) { bestGain = gain; bestC = c; }
+        }
+        sumTot.set(bestC, (sumTot.get(bestC) || 0) + ki);
+        comm.set(id, bestC);
+        if (bestC !== curC) { improved = true; moved = true; }
+      }
+    }
+    return { comm, moved };
+  }
+
+  let level = 0;
+  while (true) {
+    const { comm, moved } = phase1(adj);
+    const curIds = [...adj.keys()];
+
+    // Renumber communities and re-bucket original members
+    const remap = new Map();
+    let next = 0;
+    curIds.forEach(id => {
+      const c = comm.get(id);
+      if (!remap.has(c)) remap.set(c, next++);
+    });
+    const newMembers = new Map();
+    curIds.forEach(id => {
+      const nc = remap.get(comm.get(id));
+      if (!newMembers.has(nc)) newMembers.set(nc, []);
+      newMembers.get(nc).push(...members.get(id));
+    });
+    newMembers.forEach((origIds, nc) => origIds.forEach(oid => { finalMap[oid] = nc; }));
+
+    if (!moved || newMembers.size === curIds.length || level > 30) break;
+
+    // Aggregate: each community collapses to a super-node
+    const newAdj = new Map();
+    newMembers.forEach((_, nc) => newAdj.set(nc, new Map()));
+    curIds.forEach(id => {
+      const cu = remap.get(comm.get(id));
+      for (const [nbr, w] of adj.get(id)) {
+        const cv = remap.get(comm.get(nbr));
+        newAdj.get(cu).set(cv, (newAdj.get(cu).get(cv) || 0) + w);
+      }
+    });
+    adj = newAdj;
+    members = newMembers;
+    level++;
+  }
+
+  // Sequential community ids in stable order
+  const remap2 = new Map();
+  let n2 = 0;
+  const result = {};
+  nodes.forEach(n => {
+    const c = finalMap[n.id];
+    if (!remap2.has(c)) remap2.set(c, n2++);
+    result[n.id] = remap2.get(c);
+  });
+  return result;
+}
+
+function louvainColor(d) {
+  const c = louvainCommunities[d.id];
+  return COMMUNITY_PALETTE[c % COMMUNITY_PALETTE.length];
+}
+
+function applyLouvain() {
+  if (!louvainCommunities) louvainCommunities = louvain(allNodes, allLinks);
+  nodeSel.select('.node-circle')
+    .attr('fill', louvainColor)
+    .attr('stroke', d => d.isPivot ? '#ffffff' : 'rgba(255,255,255,0.28)');
+  // Recolor the pivot pulse ring (the second, unclassed circle in each group)
+  nodeSel.selectAll('circle:not(.node-circle)').attr('stroke', louvainColor);
+  buildLegend(currentPerspective, clusterOverlayOn);
+}
+
+function clearLouvain() {
+  nodeSel.select('.node-circle')
+    .attr('fill', d => d.clusterColor || NODE_CONFIG[d.type]?.color || '#888')
+    .attr('stroke', d => d.isPivot ? '#ffffff' : 'rgba(255,255,255,0.2)');
+  nodeSel.selectAll('circle:not(.node-circle)')
+    .attr('stroke', d => d.clusterColor || NODE_CONFIG[d.type]?.color || '#888');
+  buildLegend(currentPerspective, clusterOverlayOn);
+}
+
+// ── Toggle wiring ─────────────────────────────────────────────────────────────
+document.getElementById('physics-toggle').addEventListener('change', function() {
+  setPhysics(this.checked);
+});
+
+document.getElementById('louvain-toggle').addEventListener('change', function() {
+  louvainOn = this.checked;
+  document.querySelector('.louvain-toggle-wrapper').classList.toggle('active', louvainOn);
+  if (louvainOn) applyLouvain();
+  else clearLouvain();
+});
+
+// Init
+renderGraph(currentPerspective, false);
+buildLegend(currentPerspective, false);
+</script>
+</body>
+</html>
+
